@@ -3,7 +3,10 @@ Switches the toggle both ways, runs 10 engine steps each time and prints the dec
 Exits non-zero when they differ from the rules. Run: .venv/bin/python tests/surrogate_check.py [models_dir]"""
 import contextlib
 import io
+import os
+import shutil
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -16,6 +19,8 @@ from studio.live.session import Session  # noqa: E402
 MODELS = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "data" / "models_GUI_new"
 WITH = MODELS / "microtex_music2latent_small_5hz_500ms"        # decoder.pt installed by the surrogate phase
 WITHOUT = MODELS / "microtex_music2latent_small_2hz_500ms"     # no decoder.pt
+OTHER_GEOMETRY = WITHOUT                                       # a 2 Hz model: the 5 Hz decoder must not be used on it
+OTHER_CODEC = MODELS / "glitchi_encodec24_small_5hz_500ms"    # an encodec model: music2latent decoder must not be used
 STEPS = 10
 failures = []
 
@@ -69,6 +74,29 @@ line, kind, error = toggle(s, True)
 expect("without decoder, on: stock codec with the reason", kind != "surrogate" and "decoder: stock codec (" in line
        and error is None)
 s.close()
+
+# a model folder with the decoder of the 5 Hz model copied in: the rest is linked to the real folder
+def with_copied_decoder(src):
+    folder = Path(tempfile.mkdtemp(prefix="surro_other_"))
+    for entry in src.iterdir():
+        os.symlink(entry, folder / entry.name)
+    shutil.copy(WITH / "decoder.pt", folder / "decoder.pt")
+    return folder
+
+
+for label, src in (("other geometry (2 Hz model with the 5 Hz decoder)", OTHER_GEOMETRY),
+                   ("other codec (encodec model with a music2latent decoder)", OTHER_CODEC)):
+    print(label, flush=True)
+    folder = with_copied_decoder(src)
+    log = io.StringIO()
+    with contextlib.redirect_stdout(log):
+        s = Session(folder, device="cuda", surrogate=True)
+    line = log.getvalue().strip().splitlines()[-1] if log.getvalue().strip() else ""
+    kind = "surrogate" if isinstance(s.inference._codec, SurrogateCodec) else type(s.inference._codec).__name__
+    print(f"  surrogate on: {line} | codec {kind}", flush=True)
+    expect(f"{label}: stock codec kept", kind != "surrogate" and "decoder: stock codec (" in line)
+    s.close()
+    shutil.rmtree(folder)
 
 if failures:
     print("FAILED:", "; ".join(failures), flush=True)
