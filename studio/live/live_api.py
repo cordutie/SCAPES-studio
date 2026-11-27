@@ -84,6 +84,8 @@ def make_functions(manager):
     # switch to another model: {"ok": True}, or {"ok": False, "error": why} with the old model still playing. The page reloads after it.
     def load_model(state):
         try:
+            if "surrogate" in state:                                 # the surro toggle, applied before the load
+                manager.set_surrogate(state["surrogate"])
             manager.load(state["name"])
             return {"ok": True}
         except Exception as exc:

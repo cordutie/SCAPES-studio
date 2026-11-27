@@ -17,6 +17,7 @@ export function mount(root, ctx) {
   root.innerHTML = header('Model') + `
     <div class="m-top">
       <div class="m-left"><button class="model-btn" data-ref="modelbtn" title="choose another model"></button>
+        <button class="surro-btn" data-ref="surro"></button>
         <div class="m-knobs" data-ref="knobs"></div></div>
       <div class="m-log"><div class="live" data-ref="live"></div><div class="lines" data-ref="lines"></div></div>
     </div>
@@ -31,6 +32,27 @@ export function mount(root, ctx) {
   const modelBtn = ref(root, 'modelbtn'), menu = ref(root, 'menu'), liveEl = ref(root, 'live'), lines = ref(root, 'lines');
   const playBtn = ref(root, 'play'), stopBtn = ref(root, 'stop'), recBtn = ref(root, 'rec');
   modelBtn.textContent = info.model + ' ▾';
+  // the surro toggle: the surrogate decoder (decoder.pt) in place of the stock codec; disabled when the folder has none
+  const surroBtn = ref(root, 'surro');
+  function paintSurro() {
+    surroBtn.textContent = 'surro';
+    surroBtn.classList.toggle('on', !!info.surrogate);
+    surroBtn.disabled = !info.has_decoder;
+    surroBtn.title = info.has_decoder ? 'use the surrogate decoder (decoder.pt) instead of the stock codec'
+      : 'no decoder.pt in this model folder: the stock codec is used';
+  }
+  paintSurro();
+  async function toggleSurrogate() {
+    player.stop();
+    surroBtn.disabled = modelBtn.disabled = true;
+    logLine(`decoder: switching to ${info.surrogate ? 'stock' : 'surrogate'} …`);
+    let r = null;
+    try { r = await ctx.api.loadModel(info.model, !info.surrogate); } catch (e) { r = {ok: false, error: String(e)}; }
+    if (r.ok) { location.reload(); return; }
+    logLine(r.error, true); surroBtn.disabled = false; modelBtn.disabled = false;
+  }
+  surroBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleSurrogate(); });
+  logLine(`decoder: ${info.surrogate ? 'surrogate' : 'stock codec'}`);
   const player = ctx.player;
 
   // --- the log ---

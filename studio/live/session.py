@@ -12,10 +12,11 @@ from studio import config
 from studio.atlas_model import AtlasModel
 from studio.live.engine import RealtimeEngine
 from studio.live.live_feed import LiveFeed
+from studio.surrogate import apply_decoder, decoder_path
 
 
 class Session:
-    def __init__(self, model_dir, name=None, device=None, checkpoint="best"):
+    def __init__(self, model_dir, name=None, device=None, checkpoint="best", surrogate=False):
         model_dir = Path(model_dir)
         if not (model_dir / "atlas.npz").exists():
             raise FileNotFoundError(f"{model_dir / 'atlas.npz'} is missing: Live needs a model trained with GUI = True")
@@ -28,6 +29,14 @@ class Session:
         self.sink = None                      # the connected player (transport.py), or None
         self.run, self.played, self.underruns = 0, 0, 0
         self.engine = RealtimeEngine(self.inference, self.feed.latest, self._emit, lambda: self.played, self._ended)
+        # the decoder is set before the warm-up, so the stock codec is not loaded when the surrogate is used
+        self.surrogate_on = apply_decoder(self.inference, self.path, surrogate) == "surrogate"
+        self.engine.warmup()
+
+    # the surro toggle: the engine stops, the decoder is set, the engine warms up again
+    def set_surrogate(self, on):
+        self.engine.stop(wait=True)
+        self.surrogate_on = apply_decoder(self.inference, self.path, on) == "surrogate"
         self.engine.warmup()
 
     # --- from the engine thread ---
@@ -87,7 +96,8 @@ class Session:
                 "rate_hz": 1.0 / self.engine.hop_s, "memory_s": float(memory_s), "codec_mode": g.mode,
                 "prebuffer_s": config.PREBUFFER_S, "nfe": self.engine.nfe, "cfg": self.engine.cfg,
                 "nfe_range": list(config.NFE_RANGE), "cfg_range": list(config.CFG_RANGE), "cfg_step": config.CFG_STEP,
-                "load_warn": config.LOAD_WARN, "late_hold_s": config.LATE_HOLD_S}
+                "load_warn": config.LOAD_WARN, "late_hold_s": config.LATE_HOLD_S,
+                "has_decoder": decoder_path(self.path) is not None, "surrogate": self.surrogate_on}
 
     def status(self):
         return dict(self.engine.status(), underruns=self.underruns, run=self.run)
