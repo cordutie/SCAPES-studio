@@ -40,6 +40,14 @@ class ModelManager:
         if self.session is not None:
             self.session.set_surrogate(self.surrogate)
 
+    # the GPU switch: the current session moves (it raises when it cannot), and the next ones start there
+    def set_device(self, device):
+        if self.session is not None:
+            self.session.set_device(device)
+        elif device == "cuda" and not torch.cuda.is_available():
+            raise RuntimeError("no GPU is available on this computer")
+        self.device = device
+
     # the models in the folder, by name; the current one is marked (and listed even when it came from another folder)
     def available(self):
         found = [d for d in (describe(p) for p in sorted(self.dir.iterdir()) if p.is_dir()) if d] if self.dir.is_dir() else []

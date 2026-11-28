@@ -3,7 +3,7 @@ export function makeApi(server) {
   return {
     boot: () => server.boot(0),
     models: () => server.models(0),
-    loadModel: (name, surrogate) => server.load_model(surrogate === undefined ? {name} : {name, surrogate}),
+    loadModel: (name, switches) => server.load_model({name, ...(switches || {})}),     // {surrogate} or {device}
     live: (state) => server.live(state),
     project: (state) => server.project(state),
     priorStep: (state) => server.prior_step(state),

@@ -17,7 +17,7 @@ export function mount(root, ctx) {
   root.innerHTML = header('Model') + `
     <div class="m-top">
       <div class="m-left"><button class="model-btn" data-ref="modelbtn" title="choose another model"></button>
-        <button class="surro-btn" data-ref="surro"></button>
+        <div class="switches"><button data-ref="hq">HQ</button><button data-ref="gpu">GPU</button></div>
         <div class="m-knobs" data-ref="knobs"></div></div>
       <div class="m-log"><div class="live" data-ref="live"></div><div class="lines" data-ref="lines"></div></div>
     </div>
@@ -32,27 +32,24 @@ export function mount(root, ctx) {
   const modelBtn = ref(root, 'modelbtn'), menu = ref(root, 'menu'), liveEl = ref(root, 'live'), lines = ref(root, 'lines');
   const playBtn = ref(root, 'play'), stopBtn = ref(root, 'stop'), recBtn = ref(root, 'rec');
   modelBtn.textContent = info.model + ' ▾';
-  // the surro toggle: the surrogate decoder (decoder.pt) in place of the stock codec; disabled when the folder has none
-  const surroBtn = ref(root, 'surro');
-  function paintSurro() {
-    surroBtn.textContent = 'surro';
-    surroBtn.classList.toggle('on', !!info.surrogate);
-    surroBtn.disabled = !info.has_decoder;
-    surroBtn.title = info.has_decoder ? 'use the surrogate decoder (decoder.pt) instead of the stock codec'
-      : 'no decoder.pt in this model folder: the stock codec is used';
-  }
-  paintSurro();
-  async function toggleSurrogate() {
+  // the switches, lit when on. HQ: the codec's own decoder; off: the model's fast decoder (decoder.pt). GPU: run on the
+  // GPU; off: on the CPU. A switch that cannot move says why in the log.
+  const hqBtn = ref(root, 'hq'), gpuBtn = ref(root, 'gpu');
+  hqBtn.classList.toggle('on', !info.surrogate);
+  gpuBtn.classList.toggle('on', !!info.gpu);
+  hqBtn.title = 'HQ on: the original decoder. Off: the fast decoder (lighter, slightly lower quality)';
+  gpuBtn.title = 'GPU on: run on the GPU. Off: on the CPU';
+  async function flip(switches, what) {
     player.stop();
-    surroBtn.disabled = modelBtn.disabled = true;
-    logLine(`decoder: switching to ${info.surrogate ? 'stock' : 'surrogate'} …`);
+    hqBtn.disabled = gpuBtn.disabled = modelBtn.disabled = true;
+    logLine(what + ' …');
     let r = null;
-    try { r = await ctx.api.loadModel(info.model, !info.surrogate); } catch (e) { r = {ok: false, error: String(e)}; }
+    try { r = await ctx.api.loadModel(info.model, switches); } catch (e) { r = {ok: false, error: String(e)}; }
     if (r.ok) { location.reload(); return; }
-    logLine(r.error, true); surroBtn.disabled = false; modelBtn.disabled = false;
+    logLine(r.error, true); hqBtn.disabled = gpuBtn.disabled = modelBtn.disabled = false;
   }
-  surroBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleSurrogate(); });
-  logLine(`decoder: ${info.surrogate ? 'surrogate' : 'stock codec'}`);
+  hqBtn.addEventListener('click', (e) => { e.stopPropagation(); flip({surrogate: !info.surrogate}, info.surrogate ? 'HQ on' : 'HQ off'); });
+  gpuBtn.addEventListener('click', (e) => { e.stopPropagation(); flip({device: info.gpu ? 'cpu' : 'cuda'}, info.gpu ? 'GPU off' : 'GPU on'); });
   const player = ctx.player;
 
   // --- the log ---
@@ -66,6 +63,8 @@ export function mount(root, ctx) {
     lines.scrollTop = lines.scrollHeight;
   }
   logLine('model ' + info.model);
+  logLine(`decoder: ${info.surrogate ? 'fast (HQ off)' : 'original (HQ on)'} · ${info.gpu ? 'GPU' : 'CPU'}`);
+  if (info.decoder_note) logLine(info.decoder_note, true);
   logLine(`${info.codec_mode === 'atoms' ? 'atoms' : 'blocks'}: ${info.rate_hz.toFixed(2)} Hz conditioning · memory ${info.memory_s.toFixed(2)} s · ${info.sample_rate} Hz audio`);
   if (!player) { logLine('audio is not available in this browser', true); playBtn.disabled = stopBtn.disabled = recBtn.disabled = true; return; }
 

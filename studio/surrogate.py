@@ -1,5 +1,5 @@
 """The surrogate decoder of a model folder: decoder.pt next to the model's checkpoints, used in place of the stock
-music2latent codec when the page's surro toggle is on. Any problem gives the stock codec, with the reason in the log."""
+codec's decoder when the page's HQ switch is off. Any problem gives the stock codec, with the reason in the log."""
 from pathlib import Path
 
 
@@ -49,7 +49,11 @@ def apply_decoder(inference, model_dir, on, log=print) -> str:
         codec = SurrogateCodec(path, device=inference.device)
     except Exception as exc:
         return _stock(inference, log, f"{type(exc).__name__}: {exc}")
-    reason = geometry_mismatch(inference.geom, codec.spec)
+    try:                                          # a decoder may serve atoms of another length than its own (2 and 5 Hz)
+        spec = codec.spec_of(inference.geom.unit_frames) if hasattr(codec, "spec_of") else codec.spec
+    except (AttributeError, ValueError):
+        spec = codec.spec
+    reason = geometry_mismatch(inference.geom, spec)
     if reason is not None:
         return _stock(inference, log, reason)
     inference._codec = codec

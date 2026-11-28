@@ -119,6 +119,8 @@ body { margin: 0; }
 
 /* ---- model panel ---- */
 #demo .model-btn { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+#demo [data-block=generation] .switches { display: flex; gap: 8px; }
+#demo [data-block=generation] .switches button { flex: 1; min-width: 0; font-weight: 700; }
 #demo .menu { position: absolute; top: 80px; left: 8px; z-index: 5; min-width: 320px; max-width: 520px; max-height: 360px; overflow-y: auto;
               background: var(--bg); border: 1px solid var(--line); scrollbar-width: thin; scrollbar-color: var(--line) var(--bg); }
 #demo .menu[hidden] { display: none; }

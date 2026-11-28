@@ -81,12 +81,19 @@ def make_functions(manager):
     def models(_):
         return manager.available()
 
-    # switch to another model: {"ok": True}, or {"ok": False, "error": why} with the old model still playing. The page reloads after it.
+    # switch to another model, the decoder (HQ) or the device (GPU): {"ok": True}, or {"ok": False, "error": why} with
+    # things as they were. The page reloads after a success.
     def load_model(state):
         try:
-            if "surrogate" in state:                                 # the surro toggle, applied before the load
+            if "device" in state:                                    # the GPU switch
+                manager.set_device(state["device"])
+            if "surrogate" in state:                                 # the HQ switch, applied before the load
                 manager.set_surrogate(state["surrogate"])
             manager.load(state["name"])
+            session = getattr(manager, "session", None)
+            if state.get("surrogate") and session is not None and not session.surrogate_on:
+                manager.surrogate = False                            # not possible for this model: HQ stays on
+                return {"ok": False, "error": session.decoder_note or "this model has no fast decoder"}
             return {"ok": True}
         except Exception as exc:
             return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}

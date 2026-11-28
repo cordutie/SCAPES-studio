@@ -16,11 +16,10 @@ from SCAPES.models.decoder_surrogates.codec import SurrogateCodec  # noqa: E402
 
 from studio.live.session import Session  # noqa: E402
 
-MODELS = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "data" / "models_GUI_new"
-WITH = MODELS / "microtex_music2latent_small_5hz_500ms"        # decoder.pt installed by the surrogate phase
-WITHOUT = MODELS / "microtex_music2latent_small_2hz_500ms"     # no decoder.pt
-OTHER_GEOMETRY = WITHOUT                                       # a 2 Hz model: the 5 Hz decoder must not be used on it
-OTHER_CODEC = MODELS / "glitchi_encodec24_small_5hz_500ms"    # an encodec model: music2latent decoder must not be used
+MODELS = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "data" / "models_GUI"
+WITH = MODELS / "microtex_music2latent_small_5hz_500ms"        # decoder.pt installed by week_m2l.sh (it serves 2 Hz too)
+WITHOUT = MODELS / "microtex_spectrostream_small_5hz_500ms"      # no decoder.pt
+OTHER_CODEC = MODELS / "glitchi_spectrostream_small_5hz_500ms"   # a music2latent decoder must not be used on it
 STEPS = 10
 failures = []
 
@@ -84,8 +83,7 @@ def with_copied_decoder(src):
     return folder
 
 
-for label, src in (("other geometry (2 Hz model with the 5 Hz decoder)", OTHER_GEOMETRY),
-                   ("other codec (encodec model with a music2latent decoder)", OTHER_CODEC)):
+for label, src in (("other codec (SpectroStream model with a music2latent decoder)", OTHER_CODEC),):
     print(label, flush=True)
     folder = with_copied_decoder(src)
     log = io.StringIO()

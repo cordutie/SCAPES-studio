@@ -8,7 +8,7 @@ import torch
 import studio.scapes_path  # noqa: F401  (before SCAPES)
 from SCAPES.inference.FlowInference import FlowInference
 
-from studio import config
+from studio import config, devices
 from studio.atlas_model import AtlasModel
 from studio.live.engine import RealtimeEngine
 from studio.live.live_feed import LiveFeed
@@ -30,13 +30,42 @@ class Session:
         self.run, self.played, self.underruns = 0, 0, 0
         self.engine = RealtimeEngine(self.inference, self.feed.latest, self._emit, lambda: self.played, self._ended)
         # the decoder is set before the warm-up, so the stock codec is not loaded when the surrogate is used
-        self.surrogate_on = apply_decoder(self.inference, self.path, surrogate) == "surrogate"
+        self.decoder_note = ""                # why the decoder asked for is not the one in use
+        self._decoder(surrogate)
         self.engine.warmup()
 
-    # the surro toggle: the engine stops, the decoder is set, the engine warms up again
+    def _decoder(self, surrogate):
+        said = []
+        def log(line):
+            said.append(line)
+            print(line)
+        self.surrogate_on = apply_decoder(self.inference, self.path, surrogate, log=log) == "surrogate"
+        self.decoder_note = said[-1] if surrogate and not self.surrogate_on and said else ""
+
+    # HQ off / on: the engine stops, the decoder is set, the engine warms up again
     def set_surrogate(self, on):
         self.engine.stop(wait=True)
-        self.surrogate_on = apply_decoder(self.inference, self.path, on) == "surrogate"
+        self._decoder(on)
+        self.engine.warmup()
+
+    # GPU on / off: the engine stops, every model moves, the engine warms up again. On a failure it goes back, and raises.
+    def set_device(self, device):
+        if device == "cuda" and not devices.gpu_available():
+            raise RuntimeError("no GPU is available on this computer")
+        old = devices.kind(self.inference.device)
+        if device == old:
+            return
+        self.engine.stop(wait=True)
+        try:
+            self._place(device)
+        except Exception:
+            self._place(old)
+            raise
+        devices.release(device)
+
+    def _place(self, device):
+        devices.move(self.inference, device)
+        self._decoder(self.surrogate_on)
         self.engine.warmup()
 
     # --- from the engine thread ---
@@ -97,7 +126,8 @@ class Session:
                 "prebuffer_s": config.PREBUFFER_S, "nfe": self.engine.nfe, "cfg": self.engine.cfg,
                 "nfe_range": list(config.NFE_RANGE), "cfg_range": list(config.CFG_RANGE), "cfg_step": config.CFG_STEP,
                 "load_warn": config.LOAD_WARN, "late_hold_s": config.LATE_HOLD_S,
-                "has_decoder": decoder_path(self.path) is not None, "surrogate": self.surrogate_on}
+                "has_decoder": decoder_path(self.path) is not None, "surrogate": self.surrogate_on,
+                "gpu": devices.kind(self.inference.device) == "cuda", "decoder_note": self.decoder_note}
 
     def status(self):
         return dict(self.engine.status(), underruns=self.underruns, run=self.run)

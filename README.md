@@ -12,6 +12,12 @@ an atlas of its data. Two modes:
 Online: [huggingface.co/spaces/cordutie/SCAPES-demo](https://huggingface.co/spaces/cordutie/SCAPES-demo) (Live needs a GPU of its
 own: on a shared one it stops suddenly, so run it locally).
 
+## The switches of the model panel
+
+- **HQ** (on by default): the codec's own decoder. Off: the model's fast decoder, `decoder.pt` in the model folder
+  (lighter, slightly lower quality). A model without one says so in the log.
+- **GPU** (on by default): run on the GPU; off: on the CPU. Without a GPU both switches start off.
+
 ## Run it
 
 Quick path (Ubuntu; needs git and the venv module for your Python):

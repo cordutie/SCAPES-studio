@@ -5,6 +5,8 @@ import os
 # SpectroStream runs on jax next to torch: jax takes GPU memory as it needs it, not all of it at start
 os.environ.setdefault("XLA_PYTHON_CLIENT_PREALLOCATE", "false")
 
+import torch  # noqa: E402
+
 import studio.scapes_path  # noqa: F401,E402  (before SCAPES)
 from studio import config  # noqa: E402
 from studio.hub import fetch_models  # noqa: E402
@@ -17,6 +19,9 @@ def main():
     if args.fetch or config.ON_HUGGING_FACE:
         fetch_models(args.models_dir)
     manager = make_manager(args.models_dir, args.checkpoint)
+    # the switches start with GPU and HQ on; without a GPU both start off (the surrogate decoder where a model has one)
+    if not torch.cuda.is_available():
+        manager.surrogate = True
     first = args.model or manager.default()
     if first:
         manager.load(first)
