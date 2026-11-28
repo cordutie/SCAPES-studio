@@ -49,6 +49,14 @@ def apply_decoder(inference, model_dir, on, log=print) -> str:
         codec = SurrogateCodec(path, device=inference.device)
     except Exception as exc:
         return _stock(inference, log, f"{type(exc).__name__}: {exc}")
+    if getattr(codec, "streaming", False):        # a SpectroStream surrogate: it fits that codec, whatever the rate
+        reason = (None if inference.geom.codec == "spectrostream" else
+                  f"the model's codec is {inference.geom.codec}, the fast decoder replaces spectrostream")
+        if reason is not None:
+            return _stock(inference, log, reason)
+        inference._codec = codec
+        log(f"decoder: surrogate ({path})")
+        return "surrogate"
     try:                                          # a decoder may serve atoms of another length than its own (2 and 5 Hz)
         spec = codec.spec_of(inference.geom.unit_frames) if hasattr(codec, "spec_of") else codec.spec
     except (AttributeError, ValueError):
