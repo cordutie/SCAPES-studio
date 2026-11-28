@@ -119,8 +119,11 @@ body { margin: 0; }
 
 /* ---- model panel ---- */
 #demo .model-btn { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
-#demo [data-block=generation] .switches { display: flex; gap: 8px; }
-#demo [data-block=generation] .switches button { flex: 1; min-width: 0; font-weight: 700; }
+/* HQ and GPU: one row, the same height, as close to the model button as to each other. Margin 0: Gradio puts one under
+   every button but the last. */
+#demo [data-block=generation] .switches { display: flex; gap: 8px; margin-top: -4px; }
+#demo [data-block=generation] .switches button { flex: 1; min-width: 0; margin: 0; font-weight: 700; }
+#demo [data-block=generation] .m-left .model-btn { margin: 0; }
 #demo .menu { position: absolute; top: 80px; left: 8px; z-index: 5; min-width: 320px; max-width: 520px; max-height: 360px; overflow-y: auto;
               background: var(--bg); border: 1px solid var(--line); scrollbar-width: thin; scrollbar-color: var(--line) var(--bg); }
 #demo .menu[hidden] { display: none; }
@@ -129,7 +132,7 @@ body { margin: 0; }
 #demo .menu small { color: var(--text); margin-left: 10px; font-weight: 400; }
 #demo [data-block=generation] .m-top { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; flex: 1; min-height: 0; }
 #demo [data-block=generation] .m-left { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-#demo [data-block=generation] .m-knobs { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 6px; }
+#demo [data-block=generation] .m-knobs { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: -2px; }
 #demo [data-block=generation] .m-log { background: var(--log-bg); color: var(--log-text); font-family: monospace; font-size: 12px; padding: 6px 8px;
   display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 #demo [data-block=generation] .m-log .live { color: var(--log-text); border-bottom: 1px solid #333; padding-bottom: 5px; margin-bottom: 5px; line-height: 1.4; flex: none; }
