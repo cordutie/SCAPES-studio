@@ -18,7 +18,13 @@ from studio.live.session import Session  # noqa: E402
 
 MODELS = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "data" / "models_GUI"
 WITH = MODELS / "microtex_music2latent_small_5hz_500ms"        # decoder.pt installed by week_m2l.sh (it serves 2 Hz too)
-WITHOUT = MODELS / "microtex_spectrostream_small_5hz_500ms"      # no decoder.pt
+# the same kind of model without its decoder.pt: a folder with links to everything else
+_SRC = MODELS / "microtex_spectrostream_small_5hz_500ms"
+WITHOUT = Path(tempfile.mkdtemp(prefix="surro_without_")) / _SRC.name
+WITHOUT.mkdir()
+for _item in _SRC.iterdir():
+    if _item.name != "decoder.pt":
+        (WITHOUT / _item.name).symlink_to(_item.resolve())
 OTHER_CODEC = MODELS / "glitchi_spectrostream_small_5hz_500ms"   # a music2latent decoder must not be used on it
 STEPS = 10
 failures = []
