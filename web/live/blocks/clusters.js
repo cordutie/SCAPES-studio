@@ -23,7 +23,7 @@ export function mount(root, ctx) {
     title: 'sources of the model, or the presets (saved playgrounds)', onChange: (v) => showTab(v)});
   tools.append(views.button);
   function showTab(t) {
-    tab = t;
+    tab = t; views.set(t);                                 // the selector too, when the tab is changed by code (Save)
     box.hidden = t !== 'sources'; plist.hidden = t !== 'presets';
     polyBtn.disabled = t !== 'sources';                    // greyed out on Presets
     sel.clear(); poly.sync(); mark();
