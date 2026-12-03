@@ -27,8 +27,16 @@ export function mount(root, ctx) {
 
   // Paint: the picture is drawn by a shader on a canvas of its own, and copied under the axes of the disk
   const paintGl = createPaint(PX, HALF, R);
+  // The scale is the dataset's, but the disk is stretched around its own centre so that it always shows some contrast: a disk that spans
+  // 0.2 to 0.8 is shown as 0.1 to 0.9 (the span is brought up to SPAN, with at most MAX_GAIN times; a wider disk is left as it is).
+  const SPAN = 0.8, MAX_GAIN = 2.5;
+  function localPlane([a, bx, by]) {
+    const span = 2 * Math.hypot(bx, by);                    // what the plane covers over the disk (from the edge to the edge)
+    const gain = span > 1e-6 ? Math.min(MAX_GAIN, Math.max(1, SPAN / span)) : 1;
+    return [a, bx * gain, by * gain];
+  }
   function drawPaint(g) {
-    if (S.paintOn && S.paintPlane && paintGl) paintGl.draw(g, S.paintPlane, performance.now() / 1000);
+    if (S.paintOn && S.paintPlane && paintGl) paintGl.draw(g, localPlane(S.paintPlane), performance.now() / 1000);
   }
 
   function draw() {
