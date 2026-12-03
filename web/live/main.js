@@ -24,7 +24,7 @@ export async function start({element, server}) {
       <p><a href="/">Back to the start</a></p></div>`;
     return;
   }
-  Object.assign(S, {K: boot.K, names: boot.names, labels: boot.labels, cloud: boot.cloud, hasPrior: boot.has_prior, info: boot.info, paintInfo: boot.paint || []});
+  Object.assign(S, {K: boot.K, names: boot.names, labels: boot.labels, cloud: boot.cloud, hasPrior: boot.has_prior, info: boot.info});
   setClusterColours(S.names);
   S.dots = Array(S.K).fill(null);
 

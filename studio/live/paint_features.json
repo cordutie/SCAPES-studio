@@ -1,57 +1,8 @@
 {
-  "brightness": {
-    "label": "Brightness",
-    "low": "dark",
-    "high": "bright",
-    "colour": "#4aa3ff",
-    "high_phrases": [
-      "a sound with a lot of high frequencies",
-      "a bright, high-pitched sound",
-      "a sharp, shrill sound with a lot of treble"
-    ],
-    "low_phrases": [
-      "a dull, muffled sound with a lot of bass",
-      "a warm, dark sound",
-      "a deep rumbling sound with low frequencies"
-    ]
-  },
-  "texture": {
-    "label": "Texture",
-    "low": "smooth",
-    "high": "rough",
-    "colour": "#4cd08a",
-    "high_phrases": [
-      "a gritty, crackling, distorted sound",
-      "a rough, noisy, harsh texture",
-      "a rough, grainy sound"
-    ],
-    "low_phrases": [
-      "a smooth, pure, tonal sound",
-      "a clear, harmonic sound",
-      "a clean sustained musical tone"
-    ]
-  },
-  "rhythm": {
-    "label": "Rhythm",
-    "low": "no beat",
-    "high": "beat",
-    "colour": "#ff6fb5",
-    "high_phrases": [
-      "a rhythmic beat",
-      "a groove with a steady beat",
-      "a repetitive, rhythmic sound"
-    ],
-    "low_phrases": [
-      "a single sustained note",
-      "a continuous drone",
-      "an ambient sound with no rhythm"
-    ]
-  },
   "complexity": {
     "label": "Complexity",
     "low": "simple",
     "high": "complex",
-    "colour": "#ffb347",
     "high_phrases": [
       "a busy, complex sound with many things happening",
       "a chaotic, complex sound",

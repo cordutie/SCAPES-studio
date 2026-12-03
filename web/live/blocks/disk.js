@@ -1,45 +1,34 @@
 // The structure playground (the disk): the error point, the part of the embedding that the clusters' means do not hold. Drag it, or switch Auto
 // on and it moves by itself with the dynamics of the data, a new target every 1 / Hz seconds.
-// Paint (a toggle): the disk is coloured by one feature (brightness, texture, rhythm, complexity), chosen in the selector at the bottom
-// left. Over the disk a feature is almost a plane, so the server sends three numbers per feature and only when the selection changes
-// (studio/live/paint.py); the page draws it as one gradient, brighter towards the end of the disk where the feature is stronger.
+// Paint (a toggle): the disk is coloured by the complexity of the sound, and the picture moves all the time. The server sends three numbers
+// (a plane over the disk, 0 = the simplest sound of the dataset, 1 = the most complex) and only when the selection changes
+// (studio/live/paint.py). The page draws it with a shader (web/live/blocks/paintgl.js): contour lines of a drifting noise, calm and smooth
+// where the plane is low, turning into fine, turbulent detail where it is high.
 import {S, bus, clampD, sleep, ref} from '../../shared/core/state.js';
 import {createKnob} from '../../shared/core/knob.js';
 import {linear} from '../../shared/core/maps.js';
 import {header} from '../../shared/core/ui.js';
 import {drawPointer} from '../../shared/core/pointer.js';
 import {midi} from '../../shared/core/midi.js';
-import {createSelector} from '../../shared/core/selector.js';
+import {createPaint} from './paintgl.js';
 
 
 export function mount(root, ctx) {
   const T = ctx.theme;
   const PX = ctx.size, HALF = PX / 2, R = HALF - 20;      // the canvas: its size is CANVAS in theme.js
-  root.innerHTML = header('Structure playground') + `<canvas data-ref="canvas" width="${ctx.size}" height="${ctx.size}"></canvas>
-    <div class="plane-actions left" data-ref="paintActions" hidden></div>`;
+  root.innerHTML = header('Structure playground') + `<canvas data-ref="canvas" width="${ctx.size}" height="${ctx.size}"></canvas>`;
   const tools = ref(root, 'tools');
   tools.innerHTML = `<button data-ref="prior" title="the point moves by itself, following how the data changes">Auto</button>
-    <button data-ref="paint" title="colour the disk by a feature of the sound (choose it at the bottom left)">Paint</button>`;
+    <button data-ref="paint" title="colour the disk by the complexity of the sound: calm and smooth where it is simple, fine and turbulent where it is complex">Paint</button>`;
   tools.append(createKnob({map: linear(0.5, 20), value: S.hz, def: S.hz, step: 0.5, size: 26, inline: true, label: 'Auto rate',
     format: (v) => v.toFixed(1) + ' Hz', onChange: (v) => { S.hz = v; if (S.prior) priorStart(); }}).el);
   const dc = ref(root, 'canvas'), priorBtn = ref(root, 'prior'), paintBtn = ref(root, 'paint');
   const diskRaw = (e) => { const r = dc.getBoundingClientRect(); return [(e.clientX - r.left - HALF) / R, (HALF - (e.clientY - r.top)) / R]; };
 
-  // the chosen feature as a gradient over the disk along the direction in which it grows, with the words of the two ends
-  const rgba = (hex, a) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`;
+  // Paint: the picture is drawn by a shader on a canvas of its own, and copied under the axes of the disk
+  const paintGl = createPaint(PX, HALF, R);
   function drawPaint(g) {
-    const f = S.paintInfo.find((x) => x.name === S.paintFeature), pl = S.paintPlanes && S.paintPlanes[S.paintFeature];
-    if (!S.paintOn || !f || !pl) return;
-    const n = Math.hypot(pl[1], pl[2]);
-    if (n < 0.003) return;                                  // nearly flat: nothing to show
-    const dx = pl[1] / n, dy = pl[2] / n;                   // the direction of growth, in plane units (y up)
-    const grad = g.createLinearGradient(HALF - dx * R, HALF + dy * R, HALF + dx * R, HALF - dy * R);
-    grad.addColorStop(0, rgba(f.colour, 0.04)); grad.addColorStop(1, rgba(f.colour, 0.6));
-    g.save(); g.beginPath(); g.arc(HALF, HALF, R, 0, 2 * Math.PI); g.fillStyle = grad; g.fill();
-    g.font = `600 12px ${T.font}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = T.text; g.globalAlpha = 0.8;
-    const r = R - 22;
-    g.fillText(f.low, HALF - dx * r, HALF + dy * r); g.fillText(f.high, HALF + dx * r, HALF - dy * r);
-    g.restore();
+    if (S.paintOn && S.paintPlane && paintGl) paintGl.draw(g, S.paintPlane, performance.now() / 1000);
   }
 
   function draw() {
@@ -107,22 +96,22 @@ export function mount(root, ctx) {
     });
   }
   priorBtn.addEventListener('click', priorToggle);
-  // Paint: the toggle, and the selector of the feature (at the bottom left while it is on)
-  const paintSel = createSelector(root, {options: [], value: S.paintFeature, title: 'the feature that paints the disk', up: true,
-    onChange: (v) => { S.paintFeature = v; draw(); }});
-  ref(root, 'paintActions').append(paintSel.button);
+  // Paint: the toggle; while it is on the disk is redrawn every frame (the picture moves)
+  let paintLoop = false;
+  function paintFrame() {
+    if (!S.paintOn) { paintLoop = false; return; }
+    draw(); requestAnimationFrame(paintFrame);
+  }
   paintBtn.addEventListener('click', () => {
     S.paintOn = !S.paintOn;
-    paintBtn.classList.toggle('on', S.paintOn); ref(root, 'paintActions').hidden = !S.paintOn;
-    draw(); if (S.paintOn) ctx.live.request();             // the fields of the current selection, if not held yet
+    paintBtn.classList.toggle('on', S.paintOn);
+    draw(); if (S.paintOn) { ctx.live.request(); if (!paintLoop) { paintLoop = true; requestAnimationFrame(paintFrame); } }   // the plane of the current selection, if not held yet
   });
   // MIDI: the x and the y of the point (ignored while Auto moves it)
   const midiMove = (u) => { if (S.prior) return; S.u = clampD(u); draw(); ctx.live.request(); };
   midi.addXY(root, 'Structure playground', (t) => midiMove([2 * t - 1, S.u[1]]), (t) => midiMove([S.u[0], 2 * t - 1]));
   bus.on('live', draw); bus.on('dots', draw);
   bus.on('boot', () => {
-    paintSel.setOptions(S.paintInfo.map((f) => ({value: f.name, label: f.label})));
-    paintBtn.disabled = !S.paintInfo.length;
     priorBtn.disabled = !S.hasPrior;
     if (!S.hasPrior) priorBtn.title = 'this atlas was saved without a prior';
     draw();

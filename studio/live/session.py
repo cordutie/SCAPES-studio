@@ -12,7 +12,8 @@ from studio import config, devices
 from studio.atlas_model import AtlasModel
 from studio.live.engine import RealtimeEngine
 from studio.live.live_feed import LiveFeed
-from studio.models import describe
+from studio.live.paint import complexity_range
+from studio.models import describe, read_model_txt
 from studio.surrogate import apply_decoder, decoder_path
 
 
@@ -26,6 +27,7 @@ class Session:
         self.path, self.name = model_dir, name or model_dir.name
         self.inference = FlowInference(model_dir, device=device, checkpoint=checkpoint)
         self.atlas = AtlasModel(self.inference.atlas)
+        self.paint_range = self._paint_range(model_dir)     # (lo, hi): black and full colour of Paint, for this dataset
         self.feed = LiveFeed()
         self.sink = None                      # the connected player (transport.py), or None
         self.run, self.played, self.underruns = 0, 0, 0
@@ -34,6 +36,14 @@ class Session:
         self.decoder_note = ""                # why the decoder asked for is not the one in use
         self._decoder(surrogate)
         self.engine.warmup()
+
+    # `complexity_range: lo hi` of model.txt; for a model packed before it existed, computed from the atlas (same numbers)
+    @staticmethod
+    def _paint_range(model_dir):
+        given = read_model_txt(model_dir).get("complexity_range", "").split()
+        if len(given) == 2:
+            return float(given[0]), float(given[1])
+        return complexity_range(model_dir / "atlas.npz")
 
     def _decoder(self, surrogate):
         said = []

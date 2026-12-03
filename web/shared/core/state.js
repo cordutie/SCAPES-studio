@@ -20,9 +20,8 @@ export const S = {
   loop: false,        // the path is closed: the last point is the first one too, and the playing goes round until stopped
   presets: [],        // the saved playgrounds of this model, newest first: {id, name, created, dots, names}
   glideT: 10, prior: false, hz: 10, nreq: 0,   // glide seconds (also the time of a new path segment), prior ticks per second
-  paintOn: false,     // the structure playground is painted by a feature (see blocks/disk.js)
-  paintFeature: 'brightness', paintInfo: [],   // the chosen feature; the features: [{name, label, low, high, colour}] (from boot)
-  paintKey: null, paintPlanes: null,           // the selection the fields are for, and the fields: {feature: [a, bx, by]}
+  paintOn: false,     // the structure playground is painted by complexity (see blocks/disk.js)
+  paintKey: null, paintPlane: null,            // the selection the plane is for, and the plane [a, bx, by] (0 = black, 1 = full colour; see studio/live/paint.py)
   editDots: false,    // the semantic playground: true = a press moves dots, false = a press controls the sound (see blocks/plane.js)
 };
 

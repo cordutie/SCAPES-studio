@@ -22,7 +22,7 @@ export function createLive(api) {
         if (r) {
           S.lastLive = r;
           S.sel = r.sel;
-          if (r.paint) { S.paintKey = r.paint.key; S.paintPlanes = r.paint.planes; }
+          if (r.paint) { S.paintKey = r.paint.key; S.paintPlane = r.paint.plane; }
           if (r.c && !S.draggingDot) S.ctrl = r.c.slice();
           bus.emit('live', r);
         }
