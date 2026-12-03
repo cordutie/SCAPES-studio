@@ -40,6 +40,8 @@ export function mountGlobe(root, ctx, {title = 'Atlas', key = title, cloud, labe
   // and copied; a live update (many per second while the control point moves) draws just the overlay on top
   const layer = document.createElement('canvas');
   layer.width = layer.height = PX;
+  const dots = document.createElement('canvas');
+  dots.width = dots.height = PX;
   let layerKey = null;
   function drawLayer() {
     const g = layer.getContext('2d');
@@ -59,7 +61,13 @@ export function mountGlobe(root, ctx, {title = 'Atlas', key = title, cloud, labe
     const points = cloud() || [], labs = labels() || [];
     const order = points.map((p, i) => { const q = project(p); return [q[0], q[1], q[2], i]; });
     order.sort((a, b) => a[2] - b[2]);
-    order.forEach((q) => { g.fillStyle = ctx.palette[labs[q[3]]] || T.line; g.fillRect(q[0] - size / 2, q[1] - size / 2, size, size); });
+    // the points go onto a canvas of their own; a blurred copy under the sharp one is the glow, in each point's colour. One blur per
+    // redraw of the layer (a turn, a zoom, a new cloud), nothing per live frame.
+    const pg = dots.getContext('2d');
+    pg.clearRect(0, 0, PX, PX);
+    order.forEach((q) => { pg.fillStyle = ctx.palette[labs[q[3]]] || T.line; pg.fillRect(q[0] - size / 2, q[1] - size / 2, size, size); });
+    g.save(); g.filter = 'blur(3px)'; g.globalAlpha = 0.7; g.drawImage(dots, 0, 0); g.restore();
+    g.drawImage(dots, 0, 0);
   }
 
   function draw() {

@@ -26,8 +26,8 @@ GITHUB_URL = "https://github.com/cordutie/SCAPES-studio"
 MODEL_DIR = os.environ.get("SCAPES_STUDIO_MODEL", "")
 
 # generation controls: default, range and step shown in the Generation block
-NFE_DEFAULT, NFE_RANGE = 8, (1, 64)
-CFG_DEFAULT, CFG_RANGE, CFG_STEP = 1.0, (0.0, 10.0), 0.1
+NFE_DEFAULT, NFE_RANGE = 6, (1, 64)
+CFG_DEFAULT, CFG_RANGE, CFG_STEP = 3.0, (0.0, 10.0), 0.1
 
 # real time. Lead = audio generated but not yet played. The generator waits when the lead is at LEAD_TARGET_S; the
 # browser starts playing when PREBUFFER_S of audio has arrived. Each time the browser runs dry (an underrun) the target

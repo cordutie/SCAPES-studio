@@ -23,7 +23,7 @@ export default {
   id: 'reverb', name: 'Reverb',
   params: [
     {id: 'mix', label: 'Mix', map: linear(0, 1), step: 0.01, value: 0.3, format: fmtPct, parse: parsePct},
-    {id: 'decay', label: 'Decay', map: linear(0.3, 6), step: 0.1, value: 2, format: (v) => v.toFixed(1) + ' s', parse: parseFloat},
+    {id: 'decay', label: 'Decay', map: linear(0.3, 6), step: 0.1, value: 1, format: (v) => v.toFixed(1) + ' s', parse: parseFloat},
   ],
   create(actx) {
     const input = actx.createGain(), output = actx.createGain();
