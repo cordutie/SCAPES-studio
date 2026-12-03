@@ -14,7 +14,12 @@ export const S = {
   lastLive: null,     // the last answer of the live call
   needLocate: false,  // true when the control point moved since the last call: the server recomputes the selection
   draggingDot: false, // a dot is being dragged: the control point follows the gesture, not the server
-  glide: true, glideT: 10, prior: false, hz: 10, nreq: 0,   // glide seconds, prior ticks per second
+  mode: 'glide',      // the semantic playground: 'glide' (a click starts a glide to it) or 'path' (clicks add the numbered points of a path)
+  path: [],           // the points of the path, [{p: [x, y], t}]: t = seconds to the next point (the last one has none, unless loop)
+  pathTrace: null,    // the path as a line in the atlas: {points: [[x, y, z]], marks: [index of each point of the path]}, or null
+  loop: false,        // the path is closed: the last point is the first one too, and the playing goes round until stopped
+  presets: [],        // the saved playgrounds of this model, newest first: {id, name, created, dots, names}
+  glideT: 10, prior: false, hz: 10, nreq: 0,   // glide seconds (also the time of a new path segment), prior ticks per second
   editDots: false,    // the semantic playground: true = a press moves dots, false = a press controls the sound (see blocks/plane.js)
 };
 

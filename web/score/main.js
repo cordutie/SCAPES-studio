@@ -6,7 +6,7 @@ import {bus} from '../shared/core/state.js';
 import {S} from './core/state.js';
 import {makeApi} from './core/api.js';
 import {createRender} from './core/render.js';
-import {PALETTE, readTheme, loadCss} from '../shared/theme.js';
+import {PALETTE, setClusterColours, readTheme, loadCss} from '../shared/theme.js';
 
 const BLOCKS = ['log', 'timeline', 'playground', 'interpolation', 'atlas', 'sources', 'takes', 'settings'];     // the log first (the others write to it), the timeline before what drops on it
 
@@ -24,6 +24,7 @@ export async function start({element, server}) {
     return;
   }
   Object.assign(S, {model: boot.model, names: boot.names, sources: boot.sources, takes: boot.takes, cloud: boot.cloud, labels: boot.labels});
+  setClusterColours(S.names);
   Object.assign(S.gen, {nfe: boot.generation.nfe, cfg: boot.generation.cfg});
   S.dots = Array(S.sources.length).fill(null);
   const theme = readTheme(root);

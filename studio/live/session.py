@@ -12,6 +12,7 @@ from studio import config, devices
 from studio.atlas_model import AtlasModel
 from studio.live.engine import RealtimeEngine
 from studio.live.live_feed import LiveFeed
+from studio.models import describe
 from studio.surrogate import apply_decoder, decoder_path
 
 
@@ -121,7 +122,9 @@ class Session:
     def info(self):
         g = self.inference.geom
         memory_s = (g.memory_units * self.engine.hop_s if g.mode == "atoms" else g.memory_frames * g.hop_length / g.sample_rate)
-        return {"model": self.name, "sample_rate": int(self.inference.sr), "channels": 2,
+        shown = describe(self.path) or {}
+        return {"model": self.name, "dataset": shown.get("dataset", self.name), "codec": shown.get("codec", "?"),
+                "rate_label": f"{shown.get('rate', 0):g} Hz", "sample_rate": int(self.inference.sr), "channels": 2,
                 "rate_hz": 1.0 / self.engine.hop_s, "memory_s": float(memory_s), "codec_mode": g.mode,
                 "prebuffer_s": config.PREBUFFER_S, "nfe": self.engine.nfe, "cfg": self.engine.cfg,
                 "nfe_range": list(config.NFE_RANGE), "cfg_range": list(config.CFG_RANGE), "cfg_step": config.CFG_STEP,

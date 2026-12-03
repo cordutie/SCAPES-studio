@@ -14,7 +14,23 @@ from pathlib import Path
 import torch
 
 
-# What the menu shows about a folder, or None when it is not a model folder
+NAME_PATTERN = re.compile(r"^(?P<dataset>.+?)_(?P<codec>music2latent|spectrostream)_(?P<size>[a-z]+)_(?P<rate>[0-9.]+)hz_(?P<memory>\d+)ms$")
+
+
+# model.txt, written by the training next to the checkpoints:  key: value  per line (name, codec, conditioning_rate, memory_ms, size)
+def read_model_txt(folder):
+    path = Path(folder) / "model.txt"
+    found = {}
+    if path.exists():
+        for line in path.read_text().splitlines():
+            key, sep, value = line.partition(":")
+            if sep and key.strip():
+                found[key.strip()] = value.strip()
+    return found
+
+
+# What the menu shows about a folder, or None when it is not a model folder: the dataset it was trained on (the first level of the
+# menu), its codec, conditioning rate and memory. model.txt comes first; without it the folder name and inference.gin are read.
 def describe(folder):
     folder = Path(folder)
     gin = folder / "checkpoints" / "inference.gin"
@@ -23,7 +39,16 @@ def describe(folder):
     text = gin.read_text()
     codec = re.search(r'^codec\s*=\s*"([^"]+)"', text, re.M)
     rate = re.search(r"^conditioning_rate\s*=\s*([0-9.]+)", text, re.M)
-    return {"name": folder.name, "codec": codec.group(1) if codec else "?", "rate": float(rate.group(1)) if rate else 0.0}
+    memory = re.search(r"^conditioning_memory_seconds\s*=\s*([0-9.]+)", text, re.M)
+    txt, parsed = read_model_txt(folder), NAME_PATTERN.match(folder.name)
+    try:
+        rate_hz = float(txt["conditioning_rate"]) if "conditioning_rate" in txt else float(rate.group(1)) if rate else 0.0
+    except ValueError:
+        rate_hz = 0.0
+    memory_ms = txt.get("memory_ms") or (str(round(float(memory.group(1)) * 1000)) if memory else parsed.group("memory") if parsed else "?")
+    return {"name": folder.name, "dataset": txt.get("name") or (parsed.group("dataset") if parsed else folder.name),
+            "codec": txt.get("codec") or (codec.group(1) if codec else "?"), "rate": rate_hz, "memory_ms": memory_ms,
+            "size": txt.get("size") or (parsed.group("size") if parsed else "")}
 
 
 class ModelManager:

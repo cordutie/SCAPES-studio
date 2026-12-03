@@ -6,6 +6,7 @@ import json
 import numpy as np
 
 from studio import config, hull
+from studio.live.presets import Presets
 
 NAMES_FILE = "names.json"          # in the model folder: the names the user gave to the clusters (index -> name)
 
@@ -63,7 +64,8 @@ def zone_point(c, dots):
     return [float(p1[0]), float(p1[1])], p1, True
 
 
-def make_functions(manager):
+def make_functions(manager, presets=None):
+    presets = presets or Presets(config.PRESETS_DIR)
     # what the page needs at start (Gradio passes one argument; the page sends a dummy)
     def boot(_):
         if manager.session is None and manager.default():          # the first visit loads the model used last time (or the first)
@@ -153,4 +155,50 @@ def make_functions(manager):
             path.unlink(missing_ok=True)
         return {"name": read_names(session)[k]}
 
-    return [boot, models, load_model, live, project, prior_step, rename]
+    # the presets of the model on show, newest first
+    def list_presets(_):
+        return presets.list(manager.session.name)
+
+    # keeps the playground (the dots the page sends) as a preset; returns the list
+    def save_preset(state):
+        session = manager.session
+        presets.save(session.name, state["dots"], read_names(session), state.get("name"))
+        return presets.list(session.name)
+
+    def rename_preset(state):
+        presets.rename(manager.session.name, state["id"], state["name"])
+        return presets.list(manager.session.name)
+
+    def delete_preset(state):
+        presets.delete(manager.session.name, state["id"])
+        return presets.list(manager.session.name)
+
+    # the path of the semantic playground as a line in the atlas: `per` points along each line of the path (straight in the plane, as the
+    # page plays it), each turned into the embedding the playground makes there (without the structure playground) and then into its place in
+    # the 3-D atlas. {"points": [[x, y, z], ...], "marks": [index of each point of the path in "points"]}. A closed path ends where it began.
+    def trace_path(state):
+        session = manager.session
+        atlas = session.atlas
+        dots = clamp_dots(state.get("dots") or [None] * atlas.K)
+        pts = [[float(q[0]), float(q[1])] for q in (state.get("path") or [])]
+        if len(pts) < 2 or len(hull.unique_dots(dots)[0]) == 0:
+            return {"points": [], "marks": []}
+        if state.get("loop"):
+            pts.append(pts[0])
+        per = max(1, min(40, int(state.get("per", 10))))
+        out, marks = [], []
+        for k in range(len(pts) - 1):
+            marks.append(len(out))
+            for j in range(per):                                    # the end of the line is the start of the next
+                t = j / per
+                out.append([pts[k][0] + t * (pts[k + 1][0] - pts[k][0]), pts[k][1] + t * (pts[k + 1][1] - pts[k][1])])
+        marks.append(len(out))
+        out.append(pts[-1])
+        points = []
+        for q in out:
+            p1 = hull.project_to_zone(np.asarray(q, dtype=np.float64), dots)
+            idx, lam = pick_selection(None, p1, dots, True)
+            points.append(atlas.to3d(atlas.mean_at(idx, lam))[0].tolist())
+        return {"points": points, "marks": marks}
+
+    return [boot, models, load_model, live, project, prior_step, rename, list_presets, save_preset, rename_preset, delete_preset, trace_path]

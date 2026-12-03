@@ -4,7 +4,7 @@
 import {S, bus} from '../shared/core/state.js';
 import {makeApi} from './core/api.js';
 import {createLive} from './core/live.js';
-import {PALETTE, CANVAS, readTheme, loadCss} from '../shared/theme.js';
+import {PALETTE, setClusterColours, CANVAS, readTheme, loadCss} from '../shared/theme.js';
 
 const BLOCKS = ['plane', 'disk', 'view3d', 'clusters', 'effects', 'generation'];   // clusters needs the plane: after it
 
@@ -25,6 +25,7 @@ export async function start({element, server}) {
     return;
   }
   Object.assign(S, {K: boot.K, names: boot.names, labels: boot.labels, cloud: boot.cloud, hasPrior: boot.has_prior, info: boot.info});
+  setClusterColours(S.names);
   S.dots = Array(S.K).fill(null);
 
   try {

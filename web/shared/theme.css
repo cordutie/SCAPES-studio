@@ -62,9 +62,10 @@ body { margin: 0; }
 #demo canvas { display: block; width: var(--canvas); height: var(--canvas); background: var(--bg); }
 
 /* ---- controls ---- */
-#demo button, #demo input { background: var(--bg); color: var(--text-strong); border: 1px solid var(--line); font: inherit;
+#demo button, #demo input, #demo select { background: var(--bg); color: var(--text-strong); border: 1px solid var(--line); font: inherit;
                             font-weight: 600; padding: 3px 10px; }
-#demo .tools button, #demo .tabs button { margin: 0; }        /* Gradio puts a margin under every button but the last: the tools would not line up */
+#demo .tools button, #demo .tabs button { margin: 0; }
+#demo select { padding: 3px 6px; margin: 0; }        /* Gradio puts a margin under every button but the last: the tools would not line up */
 #demo input[type=number] { width: 70px; }
 #demo label { color: var(--text-strong); font: inherit; font-weight: 600; }
 #demo button.on { color: var(--accent); border-color: var(--accent); }
@@ -130,6 +131,8 @@ body { margin: 0; }
 #demo .menu button { display: block; width: 100%; text-align: left; border: none; border-bottom: 1px solid var(--panel); padding: 8px 12px; }
 #demo .menu button.current { color: var(--accent); }
 #demo .menu small { color: var(--text); margin-left: 10px; font-weight: 400; }
+#demo .menu button.back { color: var(--text); font-weight: 400; opacity: .8; }
+#demo .menu .menu-head { padding: 8px 12px 4px; color: var(--accent); font-weight: 600; }
 #demo [data-block=generation] .m-top { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; flex: 1; min-height: 0; }
 #demo [data-block=generation] .m-left { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 #demo [data-block=generation] .m-knobs { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: -2px; }
@@ -232,3 +235,32 @@ body { margin: 0; }
 #demo.score .m-log .lines { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #555 #000; }
 #demo.score .m-log .lines div { line-height: 1.5; color: var(--log-text); }
 #demo.score .m-log .lines .warn { color: var(--accent); }
+
+/* ---- semantic sources: the two tabs and the presets ---- */
+#demo [data-block=clusters] .blocks[hidden] { display: none; }
+#demo .presets { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 6px; scrollbar-width: thin; scrollbar-color: var(--line) var(--panel);
+  display: flex; flex-direction: column; gap: 6px; align-content: start; }
+#demo .presets[hidden] { display: none; }
+#demo .presets .empty { color: var(--text); padding: 10px 4px; line-height: 1.5; }
+#demo .preset { display: flex; align-items: center; gap: 8px; background: var(--bg); padding: 8px 10px; flex: none; }
+#demo .preset .pname { color: var(--text-strong); font-weight: 700; white-space: nowrap; }
+#demo .preset .pmeta { color: var(--text); font-size: 13px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#demo .preset button { padding: 2px 10px; flex: none; margin: 0; }
+#demo .preset button:hover { color: var(--accent); border-color: var(--accent); }
+#demo .preset input.prename { border: 1px solid var(--accent); min-width: 0; flex: 0 1 170px; padding: 1px 4px; }
+
+/* ---- semantic playground: the buttons that sit over the canvas, and the time of a line of the path ---- */
+#demo .plane-actions { position: absolute; bottom: 12px; display: flex; gap: 6px; }
+#demo .plane-actions.left { left: 12px; }
+#demo .plane-actions.right { right: 12px; }
+#demo .plane-actions[hidden] { display: none; }
+#demo .plane-actions button { margin: 0; }
+#demo input.path-time { position: absolute; width: 62px; height: 20px; z-index: 6; text-align: center; font-size: 12px; padding: 0 2px; box-sizing: border-box; }
+
+/* the selector of the semantic playground (Glide / Path): a button with a triangle that opens a small menu, like the model selector */
+#demo .selector { min-width: 96px; text-align: left; margin: 0; }
+#demo .menu.small { min-width: 0; width: auto; max-width: none; white-space: nowrap; }       /* placed by core/selector.js: under its button */
+#demo .tools button[hidden] { display: none; }
+#demo [data-block=clusters] .blocks button.sel { border-color: var(--text-strong); }
+#demo .ghost.poly { width: 28px; height: 28px; margin: -14px 0 0 -14px; display: flex; align-items: center; justify-content: center;
+  color: var(--text-strong); font-weight: 700; font-size: 14px; background: var(--bg); }

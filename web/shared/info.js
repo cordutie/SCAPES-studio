@@ -3,13 +3,13 @@
 export const INFO = {
   'Semantic sources': [
     'The sounds the atlas knows, one block per cluster of the data, in its own colour.',
-    'Drag a block onto the Semantic playground to place its dot. Click a block to make it the one a click on the playground places.',
+    'Drag a block onto the Semantic playground to place its dot. Poly (or hold Ctrl) lets you click several blocks to select them: dragging one of them then drops all of them together, as the corners of a regular polygon.',
     'Double-click a block to rename it (Enter keeps the name, empty brings the original back); it is remembered for the next sessions.',
-    'Clear removes every dot from the playground.',
+    'The selector at the top right switches to Presets: the playgrounds you saved (Edit mode of the playground, Save). Add empties the playground and puts that preset there; double-click a name to rename it.',
   ],
   'Atlas': [
     'The data of the model seen in 3D: each point is a real sound, in the colour of its source. The ring is the mean of the sources you selected; the orange point is the embedding being made now.',
-    'Drag to rotate the view. Rotate turns it slowly by itself.',
+    'Drag to rotate the view; the wheel zooms. Move (or hold Ctrl) makes a drag move the view instead of turning it. Reset (bottom left, while Move is on) brings the default view back. Rotate turns it slowly by itself.',
   ],
   'FX': [
     'Four effects on the sound you hear, after the model: Saturator, EQ, Reverb and Ring mod.',
@@ -18,8 +18,8 @@ export const INFO = {
   ],
   'Semantic playground': [
     'Place sources as dots and move the control point: the embedding is the mean of the sources around it, so the sound goes from one to the other as you move.',
-    'Press and move to steer the point; a click puts it there. With Glide on, a click makes the point travel to it in a straight line, in the time of the knob next to it.',
-    'Edit (or hold Ctrl) lets you drag the dots instead of steering. Double-click a dot to remove it.',
+    'Press and move to steer the point. The selector chooses what a click does. Glide: the point travels to it in a straight line, in the time of the knob. Path: each click adds a numbered point on the gray area; the point goes to 1 and waits. Dotted lines join the points and show their time (the knob sets the time of a new line; click a time to type another). Play moves the point along the path; double-click a number to remove it. Click point 1 again to close the path (the last point is the first one too): Play then goes round until Stop; click 1 again to open it.',
+    'Edit (or hold Ctrl) lets you drag the dots instead of steering (not in Path mode); Clear and Save appear at the bottom left. Double-click a dot to remove it.',
     'The gray area is the zone you can move in: the polygon of the sources.',
   ],
   'Structure playground': [

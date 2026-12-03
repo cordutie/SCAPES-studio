@@ -28,7 +28,7 @@ export function mount(root, ctx) {
     list.innerHTML = '';
     const byCluster = new Map();
     S.sources.forEach((s, i) => { if (!byCluster.has(s.cluster)) byCluster.set(s.cluster, []); byCluster.get(s.cluster).push(i); });
-    for (const [k, ids] of [...byCluster].sort((a, b) => a[0] - b[0])) {
+    for (const [k, ids] of [...byCluster].sort((a, b) => (S.names[a[0]] || '').localeCompare(S.names[b[0]] || '', undefined, {sensitivity: 'base', numeric: true}))) {
       const group = document.createElement('div');
       group.className = 'group';
       group.innerHTML = `<div class="gname" style="color:${ctx.palette[k] || ctx.theme.line}"></div>`;

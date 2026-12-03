@@ -7,6 +7,8 @@ import {createKnob} from '../../shared/core/knob.js';
 import {midi} from '../../shared/core/midi.js';
 import {linear, log, fader, fmtDb, parseDb} from '../../shared/core/maps.js';
 import {header} from '../../shared/core/ui.js';
+import {fillModelMenu} from '../../shared/core/modelmenu.js';
+import {placeMenuUnder} from '../../shared/core/selector.js';
 
 const FLOOR_DB = -60;                                // the bottom of the meter
 const TICKS = [-60, -48, -36, -24, -12, -6, 0];
@@ -31,7 +33,8 @@ export function mount(root, ctx) {
   tools.innerHTML = `<span class="light" data-ref="light" data-state="off" title="green: faster than real time. orange: close to the limit. red: the sound ran dry, a frame was late. Lower NFE if it is not green."></span>`;
   const modelBtn = ref(root, 'modelbtn'), menu = ref(root, 'menu'), liveEl = ref(root, 'live'), lines = ref(root, 'lines');
   const playBtn = ref(root, 'play'), stopBtn = ref(root, 'stop'), recBtn = ref(root, 'rec');
-  modelBtn.textContent = info.model + ' ▾';
+  modelBtn.textContent = info.dataset + ' ▾';                // the dataset; the codec and rate are in the menu and in the log
+  modelBtn.title = `${info.dataset} · ${info.codec} · ${info.rate_label} (${info.model})`;
   // the switches, lit when on. HQ: the codec's own decoder; off: the model's fast decoder (decoder.pt). GPU: run on the
   // GPU; off: on the CPU. A switch that cannot move says why in the log.
   const hqBtn = ref(root, 'hq'), gpuBtn = ref(root, 'gpu');
@@ -62,7 +65,8 @@ export function mount(root, ctx) {
     while (lines.children.length > MAX_LOG_LINES) lines.firstChild.remove();
     lines.scrollTop = lines.scrollHeight;
   }
-  logLine('model ' + info.model);
+  logLine(`model ${info.dataset} · ${info.codec} · ${info.rate_label}`);
+  logLine(info.model);
   logLine(`decoder: ${info.surrogate ? 'fast (HQ off)' : 'original (HQ on)'} · ${info.gpu ? 'GPU' : 'CPU'}`);
   if (info.decoder_note) logLine(info.decoder_note, true);
   logLine(`${info.codec_mode === 'atoms' ? 'atoms' : 'blocks'}: ${info.rate_hz.toFixed(2)} Hz conditioning · memory ${info.memory_s.toFixed(2)} s · ${info.sample_rate} Hz audio`);
@@ -83,15 +87,9 @@ export function mount(root, ctx) {
   async function openMenu() {
     let list = [];
     try { list = await ctx.api.models(); } catch (e) { list = []; }
-    menu.innerHTML = '';
-    list.forEach((m) => {
-      const item = document.createElement('button');
-      item.className = m.current ? 'current' : '';
-      item.innerHTML = `${m.name}<small>${m.codec} · ${m.rate.toFixed(1)} Hz${m.current ? ' · loaded' : ''}</small>`;
-      item.addEventListener('click', () => { menu.hidden = true; if (!m.current) switchTo(m.name); });
-      menu.appendChild(item);
-    });
+    fillModelMenu(menu, list, (list.find((m) => m.current) || {}).name, (m) => { menu.hidden = true; if (!m.current) switchTo(m.name); }, 'loaded');
     menu.hidden = false;
+    placeMenuUnder(menu, modelBtn, root, 320);                    // right under the button, no gap
   }
   modelBtn.addEventListener('click', (e) => { e.stopPropagation(); if (menu.hidden) openMenu(); else menu.hidden = true; });
   document.addEventListener('click', () => { menu.hidden = true; });

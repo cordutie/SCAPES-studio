@@ -5,6 +5,7 @@ import {S} from '../core/state.js';
 import {createKnob} from '../../shared/core/knob.js';
 import {linear, log} from '../../shared/core/maps.js';
 import {header} from '../../shared/core/ui.js';
+import {fillModelMenu} from '../../shared/core/modelmenu.js';
 
 export function mount(root, ctx) {
   const g = ctx.generation;
@@ -42,16 +43,10 @@ export function mount(root, ctx) {
     if (menu) { close(); return; }
     menu = document.createElement('div');
     menu.className = 'menu';
-    for (const m of ctx.models) {
-      const item = document.createElement('button');
-      item.className = m.name === S.model ? 'current' : '';
-      item.innerHTML = `${m.name}<small>${m.codec} · ${m.rate.toFixed(1)} Hz${m.name === S.model ? ' · shown' : ''}</small>`;
-      item.addEventListener('click', () => { if (m.name !== S.model) location.search = '?model=' + encodeURIComponent(m.name); close(); });
-      menu.appendChild(item);
-    }
+    fillModelMenu(menu, ctx.models, S.model, (m) => { if (m.name !== S.model) location.search = '?model=' + encodeURIComponent(m.name); close(); }, 'shown');
     ctx.root.appendChild(menu);
     const b = modelBtn.getBoundingClientRect(), r = ctx.root.getBoundingClientRect();
-    menu.style.left = (b.left - r.left) + 'px'; menu.style.bottom = (r.bottom - b.top + 4) + 'px'; menu.style.top = 'auto';
+    menu.style.left = (b.left - r.left) + 'px'; menu.style.bottom = (r.bottom - b.top) + 'px'; menu.style.top = 'auto';
   });
   document.addEventListener('click', close);
 }

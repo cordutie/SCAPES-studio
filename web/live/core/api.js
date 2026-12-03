@@ -8,5 +8,10 @@ export function makeApi(server) {
     project: (state) => server.project(state),
     priorStep: (state) => server.prior_step(state),
     rename: (state) => server.rename(state),
+    presets: () => server.list_presets(0),
+    savePreset: (state) => server.save_preset(state),
+    renamePreset: (state) => server.rename_preset(state),
+    deletePreset: (state) => server.delete_preset(state),
+    tracePath: (state) => server.trace_path(state),
   };
 }

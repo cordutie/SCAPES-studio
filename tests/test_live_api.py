@@ -30,7 +30,7 @@ def manager():
 
 def test_boot_live_prior_project(manager):
     session = manager.session
-    boot, models, load_model, live, project, prior_step, rename = make_functions(manager)
+    boot, models, load_model, live, project, prior_step, rename = make_functions(manager)[:7]
     assert models(0)[0]["name"] == "toy"
     assert load_model({"name": "no-such-model"})["ok"] is False                       # an error comes back, nothing is raised
     b = boot(0)
@@ -56,7 +56,7 @@ def test_boot_live_prior_project(manager):
 
 
 def test_rename(manager, tmp_path):
-    boot, models, load_model, live, project, prior_step, rename = make_functions(manager)
+    boot, models, load_model, live, project, prior_step, rename = make_functions(manager)[:7]
     manager.session.path = tmp_path                                           # names.json goes to the model folder
     assert rename({"index": 1, "name": "  my rain "})["name"] == "my rain"
     assert boot(0)["names"][1] == "my rain" and (tmp_path / "names.json").exists()
