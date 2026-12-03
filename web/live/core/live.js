@@ -12,7 +12,8 @@ export function createLive(api) {
       do {
         again = false;
         // the point sent: the point asked for when the control point moved, else the one the server returned
-        const st = {dots: S.dots, c: S.needLocate ? S.aim.slice() : S.ctrl.slice(), sel: S.sel, u: S.u, locate: S.needLocate};
+        const st = {dots: S.dots, c: S.needLocate ? S.aim.slice() : S.ctrl.slice(), sel: S.sel, u: S.u, locate: S.needLocate,
+          paint: S.paintOn, paint_key: S.paintKey};      // the fields of Paint come back only when the selection is not the one of paint_key
         S.needLocate = false;
         S.nreq += 1;
         let r = null;
@@ -21,6 +22,7 @@ export function createLive(api) {
         if (r) {
           S.lastLive = r;
           S.sel = r.sel;
+          if (r.paint) { S.paintKey = r.paint.key; S.paintPlanes = r.paint.planes; }
           if (r.c && !S.draggingDot) S.ctrl = r.c.slice();
           bus.emit('live', r);
         }

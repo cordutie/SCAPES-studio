@@ -25,6 +25,7 @@ export const INFO = {
   'Structure playground': [
     'The part of the sound that the sources do not describe: its details, as a point on a disk. Drag the point to change them.',
     'Auto moves the point by itself, following how the data tends to change, with a new target every 1 / rate seconds (the knob next to it). While it is on, the point cannot be dragged.',
+    'Paint colours the disk by a feature of the sound: brightness, texture, rhythm or complexity (the selector at the bottom left). The colour is stronger towards the end of the disk where the feature grows; it shows the direction, not an absolute amount, and is recomputed when the sources change.',
   ],
   'Model': [
     'The generator. The menu at the top changes the model (it stops the sound first).',

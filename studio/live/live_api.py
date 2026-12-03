@@ -6,6 +6,7 @@ import json
 import numpy as np
 
 from studio import config, hull
+from studio.live.paint import Paint
 from studio.live.presets import Presets
 
 NAMES_FILE = "names.json"          # in the model folder: the names the user gave to the clusters (index -> name)
@@ -67,6 +68,8 @@ def zone_point(c, dots):
 def make_functions(manager, presets=None):
     presets = presets or Presets(config.PRESETS_DIR)
     # what the page needs at start (Gradio passes one argument; the page sends a dummy)
+    paint = Paint()
+
     def boot(_):
         if manager.session is None and manager.default():          # the first visit loads the model used last time (or the first)
             manager.load(manager.default())
@@ -77,7 +80,7 @@ def make_functions(manager, presets=None):
         if atlas.K > config.MAX_CLUSTERS:
             raise ValueError(f"the atlas has {atlas.K} clusters; the page shows at most {config.MAX_CLUSTERS}")
         return {"cloud": atlas.cloud.tolist(), "names": read_names(session), "labels": atlas.labels.tolist(), "K": atlas.K,
-                "has_prior": atlas.prior is not None, "info": session.info()}
+                "has_prior": atlas.prior is not None, "info": session.info(), "paint": paint.info()}
 
     # the models of the folder, for the menu (read again each time, so a model that was just added shows)
     def models(_):
@@ -118,9 +121,15 @@ def make_functions(manager, presets=None):
         mean = atlas.mean_at(idx, lam)
         vector = atlas.from_mean(mean, u)
         feed.publish(vector)
-        return {"sel": {"idx": list(idx), "lam": list(lam)}, "c": c_out, "u": list(u), "dots": dots,
-                "outline": hull.outline(dots), "dec3": atlas.to3d(vector)[0].tolist(), "mean3": atlas.to3d(mean)[0].tolist(),
-                "cluster": int(main_dot(idx, lam))}
+        out = {"sel": {"idx": list(idx), "lam": list(lam)}, "c": c_out, "u": list(u), "dots": dots,
+               "outline": hull.outline(dots), "dec3": atlas.to3d(vector)[0].tolist(), "mean3": atlas.to3d(mean)[0].tolist(),
+               "cluster": int(main_dot(idx, lam))}
+        # Paint: only when the page asks (paint_key = the key of the fields it holds) and the selection has changed since
+        if state.get("paint"):
+            key = ",".join(f"{i}:{l:.6f}" for i, l in zip(idx, lam))
+            if key != state.get("paint_key"):
+                out["paint"] = {"key": key, "planes": paint.planes(atlas, mean)}
+        return out
 
     # one sample of the prior from the history (10 x 2, newest first), the cluster and the tick (same tick, same point)
     def prior_step(state):
