@@ -25,7 +25,7 @@ export const INFO = {
   'Structure playground': [
     'The part of the sound that the sources do not describe: its details, as a point on a disk. Drag the point to change them.',
     'Auto moves the point by itself, following how the data tends to change, with a new target every 1 / rate seconds (the knob next to it). While it is on, the point cannot be dragged.',
-    'Paint colours the disk by the complexity of the sound, on a scale set by the whole dataset: dark is as simple as its simplest sounds, full orange as complex as its most complex. Calm, smooth contours mean simple; fine, turbulent detail means complex. The picture moves all the time; the pattern only changes when the sources change.',
+    'The Complexity button colours the disk by how complex the sound is, on a scale set by the whole dataset: dark is as simple as its simplest sounds, full orange as complex as its most complex. Calm, smooth contours mean simple; fine, turbulent detail means complex. The picture moves all the time; the pattern only changes when the sources change.',
   ],
   'Model': [
     'The generator. The menu at the top changes the model (it stops the sound first).',

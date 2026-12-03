@@ -24,7 +24,10 @@ export function mount(root, ctx) {
       g.strokeStyle = T.line; g.lineWidth = 1.5;
       g.beginPath(); g.moveTo(m[0], m[1]); g.lineTo(d[0], d[1]); g.stroke(); g.lineWidth = 1;
       g.beginPath(); g.arc(m[0], m[1], 5, 0, 2 * Math.PI); g.stroke();
-      g.beginPath(); g.arc(d[0], d[1], 6, 0, 2 * Math.PI); g.fillStyle = T.accent; g.fill();
+      g.save();                                             // the embedding being made glows, as the points of the playgrounds do
+      g.shadowColor = T.accent; g.shadowBlur = 16;
+      g.beginPath(); g.arc(d[0], d[1], 6, 0, 2 * Math.PI); g.fillStyle = T.accent; g.fill(); g.fill();
+      g.restore();
     },
   });
   bus.on('live', globe.draw); bus.on('boot', globe.draw); bus.on('trace', globe.draw);

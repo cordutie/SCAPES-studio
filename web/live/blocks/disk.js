@@ -1,6 +1,6 @@
 // The structure playground (the disk): the error point, the part of the embedding that the clusters' means do not hold. Drag it, or switch Auto
 // on and it moves by itself with the dynamics of the data, a new target every 1 / Hz seconds.
-// Paint (a toggle): the disk is coloured by the complexity of the sound, and the picture moves all the time. The server sends three numbers
+// Complexity (a toggle, left of Auto): the disk is coloured by the complexity of the sound, and the picture moves all the time. The server sends three numbers
 // (a plane over the disk, 0 = the simplest sound of the dataset, 1 = the most complex) and only when the selection changes
 // (studio/live/paint.py). The page draws it with a shader (web/live/blocks/paintgl.js): contour lines of a drifting noise, calm and smooth
 // where the plane is low, turning into fine, turbulent detail where it is high.
@@ -18,8 +18,8 @@ export function mount(root, ctx) {
   const PX = ctx.size, HALF = PX / 2, R = HALF - 20;      // the canvas: its size is CANVAS in theme.js
   root.innerHTML = header('Structure playground') + `<canvas data-ref="canvas" width="${ctx.size}" height="${ctx.size}"></canvas>`;
   const tools = ref(root, 'tools');
-  tools.innerHTML = `<button data-ref="prior" title="the point moves by itself, following how the data changes">Auto</button>
-    <button data-ref="paint" title="colour the disk by the complexity of the sound: calm and smooth where it is simple, fine and turbulent where it is complex">Paint</button>`;
+  tools.innerHTML = `<button data-ref="paint" title="colour the disk by the complexity of the sound: calm and smooth where it is simple, fine and turbulent where it is complex">Complexity</button>
+    <button data-ref="prior" title="the point moves by itself, following how the data changes">Auto</button>`;
   tools.append(createKnob({map: linear(0.5, 20), value: S.hz, def: S.hz, step: 0.5, size: 26, inline: true, label: 'Auto rate',
     format: (v) => v.toFixed(1) + ' Hz', onChange: (v) => { S.hz = v; if (S.prior) priorStart(); }}).el);
   const dc = ref(root, 'canvas'), priorBtn = ref(root, 'prior'), paintBtn = ref(root, 'paint');
