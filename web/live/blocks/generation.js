@@ -79,6 +79,23 @@ export function mount(root, ctx) {
                 format: (v) => String(Math.round(v)), onCommit: (v) => { player.setParams({nfe: Math.round(v)}); logLine('NFE ' + Math.round(v)); }}).el,
     createKnob({label: 'CFG', map: linear(info.cfg_range[0], info.cfg_range[1]), value: info.cfg, def: info.cfg, step: info.cfg_step, size: 64,
                 format: (v) => v.toFixed(1), onCommit: (v) => { player.setParams({cfg: v}); logLine('CFG ' + v.toFixed(1)); }}).el);
+  // temporary selectors (under test): solver, step schedule, guidance on all steps or the first half, seconds of past attended
+  const tmp = document.createElement('div');
+  tmp.className = 'm-temp';
+  tmp.title = 'temporary options under test';
+  const pick = (label, values, key, current) => {
+    const sel = document.createElement('select');
+    sel.title = label;
+    values.forEach((v) => { const o = document.createElement('option'); o.value = v; o.textContent = label + ' ' + v; sel.appendChild(o); });
+    sel.value = current;
+    sel.addEventListener('change', () => { player.setParams({[key]: sel.value}); logLine(label + ' ' + sel.value); });
+    return sel;
+  };
+  tmp.append(pick('solver', info.options.solver, 'solver', 'euler'), pick('steps', info.options.schedule, 'schedule', 'uniform'),
+             pick('cfg on', info.options.cfg_mode, 'cfg_mode', 'all'));
+  knobs.append(tmp);
+  knobs.append(createKnob({label: 'Past s', map: linear(0, info.past_max_s), value: info.past_max_s, def: info.past_max_s, step: 0.05, size: 64,
+                format: (v) => v.toFixed(2), onCommit: (v) => { player.setParams({past_s: v >= info.past_max_s - 1e-6 ? -1 : v}); logLine('past ' + v.toFixed(2) + ' s'); }}).el);
   ref(root, 'volume').append(
     createKnob({label: 'Volume', map: fader(6), value: 0, def: 0, size: 64, format: fmtDb, parse: parseDb,
                 onChange: (v) => player.setVolume(Math.pow(10, v / 20))}).el);
@@ -171,7 +188,8 @@ export function mount(root, ctx) {
   function text() {
     const s = server, load = Math.round(100 * (s.load || 0));
     const state = {idle: 'Stopped', running: 'Running', stopping: 'Stopping'}[s.state] || s.state;
-    liveEl.textContent = `${state}  ·  load ${load} %  ·  ahead ${(s.lead || 0).toFixed(2)} s (target ${(s.target || 0).toFixed(2)})  ·  underruns ${s.underruns || 0}`;
+    liveEl.textContent = `${state}  ·  load ${load} %  ·  ahead ${(s.lead || 0).toFixed(2)} s (target ${(s.target || 0).toFixed(2)})  ·  underruns ${s.underruns || 0}`
+      + (s.flow_ms ? `  ·  flow/decode ${Math.round(100 * s.flow_ms / (s.flow_ms + s.decode_ms))}/${Math.round(100 * s.decode_ms / (s.flow_ms + s.decode_ms))} (${Math.round(s.flow_ms)}+${Math.round(s.decode_ms)} ms)` : '');
   }
 
   // --- the meter: peak of each channel after the effects, with a peak hold ---

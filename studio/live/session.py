@@ -17,6 +17,16 @@ from studio.models import describe, read_model_txt
 from studio.surrogate import apply_decoder, decoder_path
 
 
+def _solvers():
+    from SCAPES.auxiliar.ode_solvers import SOLVERS
+    return SOLVERS
+
+
+def _schedules():
+    from SCAPES.auxiliar.ode_solvers import SCHEDULES
+    return SCHEDULES
+
+
 class Session:
     def __init__(self, model_dir, name=None, device=None, checkpoint="best", surrogate=False):
         model_dir = Path(model_dir)
@@ -114,7 +124,16 @@ class Session:
         self.engine.stop()
 
     # NFE and CFG apply from the next step
-    def set_params(self, nfe=None, cfg=None):
+    def set_params(self, nfe=None, cfg=None, solver=None, schedule=None, cfg_mode=None, past_s=None):
+        from SCAPES.auxiliar.ode_solvers import SOLVERS, SCHEDULES, CFG_MODES
+        if solver in SOLVERS:
+            self.engine.solver = solver
+        if schedule in SCHEDULES:
+            self.engine.schedule = schedule
+        if cfg_mode in CFG_MODES:
+            self.engine.cfg_mode = cfg_mode
+        if past_s is not None:
+            self.engine.past_s = float(past_s) if past_s >= 0 else None      # negative: all of the memory
         if nfe is not None:
             self.engine.nfe = int(min(max(nfe, config.NFE_RANGE[0]), config.NFE_RANGE[1]))
         if cfg is not None:
@@ -140,7 +159,9 @@ class Session:
                 "nfe_range": list(config.NFE_RANGE), "cfg_range": list(config.CFG_RANGE), "cfg_step": config.CFG_STEP,
                 "load_warn": config.LOAD_WARN, "late_hold_s": config.LATE_HOLD_S,
                 "has_decoder": decoder_path(self.path) is not None, "surrogate": self.surrogate_on,
-                "gpu": devices.kind(self.inference.device) == "cuda", "decoder_note": self.decoder_note}
+                "gpu": devices.kind(self.inference.device) == "cuda", "decoder_note": self.decoder_note,
+                "past_max_s": float(self.inference.past_seconds_max()),
+                "options": {"solver": list(_solvers()), "schedule": list(_schedules()), "cfg_mode": ["all", "first_half"]}}
 
     def status(self):
         return dict(self.engine.status(), underruns=self.underruns, run=self.run)

@@ -63,7 +63,8 @@ def add_audio_route(app, manager, prefix=""):
                 elif op == "stop":
                     session.stop()
                 elif op == "params":
-                    session.set_params(msg.get("nfe"), msg.get("cfg"))
+                    session.set_params(msg.get("nfe"), msg.get("cfg"), msg.get("solver"), msg.get("schedule"), msg.get("cfg_mode"),
+                                       msg.get("past_s"))
                 elif op == "played":
                     session.acked(msg["run"], msg["frames"])
                 elif op == "underrun":
