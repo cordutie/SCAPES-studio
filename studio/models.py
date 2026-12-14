@@ -14,7 +14,7 @@ from pathlib import Path
 import torch
 
 
-NAME_PATTERN = re.compile(r"^(?P<dataset>.+?)_(?P<codec>music2latent|spectrostream)_(?P<size>[a-z]+)_(?P<rate>[0-9.]+)hz_(?P<memory>\d+)ms$")
+NAME_PATTERN = re.compile(r"^(?P<dataset>.+?)_(?P<codec>music2latent|spectrostream)_(?P<size>[a-z]+)_(?P<rate>[0-9.]+)hz_(?P<memory>\d+)ms(?:_mask)?$")
 
 
 # model.txt, written by the training next to the checkpoints:  key: value  per line (name, codec, conditioning_rate, memory_ms, size)
