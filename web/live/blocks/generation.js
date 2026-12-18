@@ -1,4 +1,4 @@
-// The Model panel. Top half: the model menu with the NFE and CFG knobs (left) and the log (right, a black box). Bottom half: the
+// The Model panel. Top half: the model menu with the Past knob (left; dev mode adds NFE, CFG, solver and steps) and the log (right, a black box). Bottom half: the
 // level meter with the volume knob, and ▶ ■ ● (play, stop, record). The light at the top right is green when the generation is
 // faster than real time, orange near the limit, red when the sound ran dry. Stop ends the sound with the fade-out of the last unit.
 // The model menu lists the folders of models/ and switches the model on the server; the page then reloads.
@@ -30,7 +30,7 @@ export function mount(root, ctx) {
     </div>
     <div class="menu" data-ref="menu" hidden></div>`;
   const tools = ref(root, 'tools');
-  tools.innerHTML = `<span class="light" data-ref="light" data-state="off" title="green: faster than real time. orange: close to the limit. red: the sound ran dry, a frame was late. Lower NFE if it is not green."></span>`;
+  tools.innerHTML = `<span class="light" data-ref="light" data-state="off" title="green: faster than real time. orange: close to the limit. red: the sound ran dry, a frame was late. "></span>`;
   const modelBtn = ref(root, 'modelbtn'), menu = ref(root, 'menu'), liveEl = ref(root, 'live'), lines = ref(root, 'lines');
   const playBtn = ref(root, 'play'), stopBtn = ref(root, 'stop'), recBtn = ref(root, 'rec');
   modelBtn.textContent = info.dataset + ' ▾';                // the dataset; the codec and rate are in the menu and in the log
@@ -72,28 +72,30 @@ export function mount(root, ctx) {
   logLine(`${info.codec_mode === 'atoms' ? 'atoms' : 'blocks'}: ${info.rate_hz.toFixed(2)} Hz conditioning · memory ${info.memory_s.toFixed(2)} s · ${info.sample_rate} Hz audio`);
   if (!player) { logLine('audio is not available in this browser', true); playBtn.disabled = stopBtn.disabled = recBtn.disabled = true; return; }
 
-  // --- the knobs: NFE and CFG (applied from the next step, when the knob is released) and the volume ---
+  // --- the knobs. Past: seconds of past attended (applied when the knob is released). Dev mode (python app.py --dev-mode) adds NFE, CFG
+  // and the solver and step-schedule menus; outside it those are fixed (Euler, early steps, NFE 4, CFG 3) ---
   const knobs = ref(root, 'knobs');
-  knobs.append(
-    createKnob({label: 'NFE', map: log(info.nfe_range[0], info.nfe_range[1]), value: info.nfe, def: info.nfe, step: 1, size: 64,
-                format: (v) => String(Math.round(v)), onCommit: (v) => { player.setParams({nfe: Math.round(v)}); logLine('NFE ' + Math.round(v)); }}).el,
-    createKnob({label: 'CFG', map: linear(info.cfg_range[0], info.cfg_range[1]), value: info.cfg, def: info.cfg, step: info.cfg_step, size: 64,
-                format: (v) => v.toFixed(1), onCommit: (v) => { player.setParams({cfg: v}); logLine('CFG ' + v.toFixed(1)); }}).el);
-  // temporary selectors (under test): solver, step schedule, guidance on all steps or the first half, seconds of past attended
-  const tmp = document.createElement('div');
-  tmp.className = 'm-temp';
-  tmp.title = 'temporary options under test';
-  const pick = (label, values, key, current) => {
-    const sel = document.createElement('select');
-    sel.title = label;
-    values.forEach((v) => { const o = document.createElement('option'); o.value = v; o.textContent = label + ' ' + v; sel.appendChild(o); });
-    sel.value = current;
-    sel.addEventListener('change', () => { player.setParams({[key]: sel.value}); logLine(label + ' ' + sel.value); });
-    return sel;
-  };
-  tmp.append(pick('solver', info.options.solver, 'solver', 'euler'), pick('steps', info.options.schedule, 'schedule', 'uniform'),
-             pick('cfg on', info.options.cfg_mode, 'cfg_mode', 'all'));
-  knobs.append(tmp);
+  if (info.dev_mode) {
+    knobs.append(
+      createKnob({label: 'NFE', map: log(info.nfe_range[0], info.nfe_range[1]), value: info.nfe, def: info.nfe, step: 1, size: 64,
+                  format: (v) => String(Math.round(v)), onCommit: (v) => { player.setParams({nfe: Math.round(v)}); logLine('NFE ' + Math.round(v)); }}).el,
+      createKnob({label: 'CFG', map: linear(info.cfg_range[0], info.cfg_range[1]), value: info.cfg, def: info.cfg, step: info.cfg_step, size: 64,
+                  format: (v) => v.toFixed(1), onCommit: (v) => { player.setParams({cfg: v}); logLine('CFG ' + v.toFixed(1)); }}).el);
+    const dev = document.createElement('div');
+    dev.className = 'm-temp';
+    dev.title = 'developer options';
+    const pick = (label, values, key, current) => {
+      const sel = document.createElement('select');
+      sel.title = label;
+      values.forEach((v) => { const o = document.createElement('option'); o.value = v; o.textContent = label + ' ' + v; sel.appendChild(o); });
+      sel.value = current;
+      sel.addEventListener('change', () => { player.setParams({[key]: sel.value}); logLine(label + ' ' + sel.value); });
+      return sel;
+    };
+    dev.append(pick('solver', info.options.solver, 'solver', info.solver), pick('steps', info.options.schedule, 'schedule', info.schedule));
+    knobs.append(dev);
+    logLine('dev mode: solver, steps, NFE and CFG can be changed; the log shows where the time of a step goes');
+  }
   knobs.append(createKnob({label: 'Past s', map: linear(0, info.past_max_s), value: info.past_max_s, def: info.past_max_s, step: 0.05, size: 64,
                 format: (v) => v.toFixed(2), onCommit: (v) => { player.setParams({past_s: v >= info.past_max_s - 1e-6 ? -1 : v}); logLine('past ' + v.toFixed(2) + ' s'); }}).el);
   ref(root, 'volume').append(
@@ -163,7 +165,7 @@ export function mount(root, ctx) {
     if ((m.underruns || 0) > lastUnder) warnOnce('under', `underruns: ${m.underruns} so far (the sound ran dry)`);
     lastUnder = m.underruns || 0;
     const near = m.state === 'running' && m.load > info.load_warn;
-    if (near && !nearLimit) warnOnce('near', `load ${Math.round(100 * m.load)} %: near the limit, lower NFE`);
+    if (near && !nearLimit) warnOnce('near', `load ${Math.round(100 * m.load)} %: near the limit`);
     nearLimit = near;
     buttons(); text(); updateLight(m);
   });
@@ -189,7 +191,16 @@ export function mount(root, ctx) {
     const s = server, load = Math.round(100 * (s.load || 0));
     const state = {idle: 'Stopped', running: 'Running', stopping: 'Stopping'}[s.state] || s.state;
     liveEl.textContent = `${state}  ·  load ${load} %  ·  ahead ${(s.lead || 0).toFixed(2)} s (target ${(s.target || 0).toFixed(2)})  ·  underruns ${s.underruns || 0}`
-      + (s.flow_ms ? `  ·  flow/decode ${Math.round(100 * s.flow_ms / (s.flow_ms + s.decode_ms))}/${Math.round(100 * s.decode_ms / (s.flow_ms + s.decode_ms))} (${Math.round(s.flow_ms)}+${Math.round(s.decode_ms)} ms)` : '');
+      + phases(s);
+  }
+
+  // dev mode: the share of the time of a step that each phase takes (past: encoding the past; memory: its keys and values; ode: the
+  // integration; decode: the codec; other: the rest), and the total in ms
+  function phases(s) {
+    const p = s.phase_ms || {}, total = Object.values(p).reduce((a, b) => a + b, 0);
+    if (!info.dev_mode || !total) return '';
+    const order = ['past', 'memory', 'ode', 'decode', 'other'];
+    return '  ·  ' + order.filter((k) => k in p).map((k) => `${k} ${Math.round(100 * p[k] / total)}%`).join(' ') + ` (${Math.round(total)} ms)`;
   }
 
   // --- the meter: peak of each channel after the effects, with a peak hold ---

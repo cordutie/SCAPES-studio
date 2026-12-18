@@ -123,17 +123,19 @@ class Session:
     def stop(self):
         self.engine.stop()
 
-    # NFE and CFG apply from the next step
+    # Apply from the next step. Outside dev mode only the past knob moves: the rest is fixed (studio/config.py)
     def set_params(self, nfe=None, cfg=None, solver=None, schedule=None, cfg_mode=None, past_s=None):
         from SCAPES.auxiliar.ode_solvers import SOLVERS, SCHEDULES, CFG_MODES
+        if past_s is not None:
+            self.engine.past_s = float(past_s) if past_s >= 0 else None      # negative: all of the memory
+        if not config.DEV_MODE:
+            return
         if solver in SOLVERS:
             self.engine.solver = solver
         if schedule in SCHEDULES:
             self.engine.schedule = schedule
         if cfg_mode in CFG_MODES:
             self.engine.cfg_mode = cfg_mode
-        if past_s is not None:
-            self.engine.past_s = float(past_s) if past_s >= 0 else None      # negative: all of the memory
         if nfe is not None:
             self.engine.nfe = int(min(max(nfe, config.NFE_RANGE[0]), config.NFE_RANGE[1]))
         if cfg is not None:
@@ -161,7 +163,8 @@ class Session:
                 "has_decoder": decoder_path(self.path) is not None, "surrogate": self.surrogate_on,
                 "gpu": devices.kind(self.inference.device) == "cuda", "decoder_note": self.decoder_note,
                 "past_max_s": float(self.inference.past_seconds_max()),
-                "options": {"solver": list(_solvers()), "schedule": list(_schedules()), "cfg_mode": ["all", "first_half"]}}
+                "dev_mode": config.DEV_MODE, "solver": self.engine.solver, "schedule": self.engine.schedule,
+                "options": {"solver": list(_solvers()), "schedule": list(_schedules())}}
 
     def status(self):
         return dict(self.engine.status(), underruns=self.underruns, run=self.run)

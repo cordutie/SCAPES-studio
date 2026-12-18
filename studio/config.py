@@ -25,8 +25,11 @@ GITHUB_URL = "https://github.com/cordutie/SCAPES-studio"
 # the model folder (the one with checkpoints/ and atlas.npz); --model or this variable overrides it
 MODEL_DIR = os.environ.get("SCAPES_STUDIO_MODEL", "")
 
-# generation controls: default, range and step shown in the Generation block
-NFE_DEFAULT, NFE_RANGE = 6, (1, 64)
+# Generation. The pages use these fixed values (the best ones of the experiments: Euler, the "early" steps, NFE 4, CFG 3). Only with
+# python app.py --dev-mode do the pages show the knobs and menus to change them, and the time of each phase of a step.
+DEV_MODE = False                      # set by --dev-mode (studio/server.py)
+SOLVER_DEFAULT, SCHEDULE_DEFAULT = "euler", "early"
+NFE_DEFAULT, NFE_RANGE = 4, (1, 64)
 CFG_DEFAULT, CFG_RANGE, CFG_STEP = 3.0, (0.0, 10.0), 0.1
 
 # real time. Lead = audio generated but not yet played. The generator waits when the lead is at LEAD_TARGET_S; the

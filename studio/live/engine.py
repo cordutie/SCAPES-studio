@@ -67,10 +67,10 @@ class RealtimeEngine:
         # the units the model looks back at: the timeline is cut to this many, so the cost of a step does not grow
         self.window = g.memory_units if g.mode == "atoms" else math.ceil(g.memory_frames / g.unit_frames)
         self.nfe, self.cfg = config.NFE_DEFAULT, config.CFG_DEFAULT          # read at every step
-        # temporary options under test (read at every step): ODE solver, step schedule, guidance on all steps or only the
-        # first half, seconds of past attended (None: all)
-        self.solver, self.schedule, self.cfg_mode, self.past_s = "euler", "uniform", "all", None
-        self.flow_ms = self.decode_ms = 0.0                                  # smoothed time of the flow and of the decoding
+        # read at every step: ODE solver, step schedule, guidance on all steps or only the first half (the last one has no control
+        # in the pages for now), seconds of past attended (None: all)
+        self.solver, self.schedule, self.cfg_mode, self.past_s = config.SOLVER_DEFAULT, config.SCHEDULE_DEFAULT, "all", None
+        self.phase_ms = {}                                                   # dev mode: smoothed ms of each phase of a step
         self.lead_target_s = config.LEAD_TARGET_S
         self.state = "idle"                                                  # idle | running | stopping
         self.steps, self.step_ms, self.error = 0, 0.0, None
@@ -111,7 +111,7 @@ class RealtimeEngine:
         worst, self._worst = self._worst, 0.0
         return {"state": self.state, "steps": self.steps, "load": self.step_ms / 1000 / self.hop_s, "worst": worst,
                 "lead": max(0.0, lead), "target": self.lead_target_s, "error": self.error,
-                "flow_ms": self.flow_ms, "decode_ms": self.decode_ms}
+                "phase_ms": dict(self.phase_ms)}
 
     # Runs the model on a made-up embedding for a few steps, so the first real step does not pay for the start-up
     def warmup(self, steps=3):
@@ -131,14 +131,18 @@ class RealtimeEngine:
                          "atom_generated": None, "TF": False})
         inf = self.inference
         inf.solver, inf.schedule, inf.cfg_mode, inf.past_seconds = self.solver, self.schedule, self.cfg_mode, self.past_s
+        inf.timer.enabled = config.DEV_MODE                       # the time of each phase is only measured in dev mode
         t0 = time.perf_counter()
         unit = inf.generate_step(timeline, len(timeline) - 1, nfe, cfg)
         t1 = time.perf_counter()
         samples = stream.push(unit).float().cpu().numpy()
         t2 = time.perf_counter()
-        a = 1.0 if self.steps == 0 else 0.1
-        self.flow_ms += a * (1000 * (t1 - t0) - self.flow_ms)
-        self.decode_ms += a * (1000 * (t2 - t1) - self.decode_ms)
+        if config.DEV_MODE:
+            phases = dict(inf.timer.ms, decode=1000 * (t2 - t1))
+            phases["other"] = max(0.0, 1000 * (t2 - t0) - sum(phases.values()))
+            a = 1.0 if not self.phase_ms else 0.1
+            for k, v in phases.items():
+                self.phase_ms[k] = self.phase_ms.get(k, v) + a * (v - self.phase_ms.get(k, v))
         if len(timeline) > self.window:
             timeline.pop(0)
         return samples

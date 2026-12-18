@@ -18,6 +18,16 @@ own: on a shared one it stops suddenly, so run it locally).
   (lighter, slightly lower quality). A model without one says so in the log.
 - **GPU** (on by default): run on the GPU; off: on the CPU. Without a GPU both switches start off.
 
+## The model panel and dev mode
+
+The panel has one generation knob, **Past s**: how many seconds of the past the model attends (all of its 2 s of memory by default;
+0 is no past at all). Generation is fixed to what the experiments found best: Euler solver, "early" steps (small steps while the sound
+is still noise), 4 steps (NFE 4), guidance (CFG) 3.
+
+`python app.py --dev-mode` (also `app_live.py` and `app_score.py`) is for development. It adds the NFE and CFG knobs, a menu for the
+solver (euler, midpoint, heun, rk4) and one for the steps (uniform, late, early, cosine), and the log line shows the share of the time
+of a generation step spent on each phase: encoding the past, its keys and values, the integration, the codec decoding, and the rest.
+
 ## Run it
 
 Quick path (Ubuntu; needs git and the venv module for your Python):

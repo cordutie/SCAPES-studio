@@ -37,6 +37,8 @@ def add_html_route(app, path, file, replace=None):
 
 def parse_args(description, models=True):
     p = argparse.ArgumentParser(description=description)
+    p.add_argument("--dev-mode", action="store_true", help="show the developer controls: solver, step schedule, NFE, CFG, "
+                   "and the share of time of each phase of a generation step")
     p.add_argument("--host", default=config.HOST)
     p.add_argument("--port", type=int, default=config.PORT)
     if models:
@@ -45,7 +47,9 @@ def parse_args(description, models=True):
         p.add_argument("--models-dir", default=str(config.MODELS_DIR), help="the folder of models")
         p.add_argument("--checkpoint", default="best", help="best | last")
         p.add_argument("--fetch", action="store_true", help=f"download the models of {config.MODELS_REPO} first (always done on a Hugging Face Space)")
-    return p.parse_args()
+    args = p.parse_args()
+    config.DEV_MODE = args.dev_mode
+    return args
 
 
 def serve(app, args):

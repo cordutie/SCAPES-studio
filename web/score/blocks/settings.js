@@ -16,7 +16,7 @@ export function mount(root, ctx) {
       <button data-ref="dice" title="a new seed">⚄</button><button class="go" data-ref="generate" disabled title="generate the piece from the first clip to the last one">Generate</button></div></div>`;
   const modelBtn = ref(root, 'modelbtn'), seed = ref(root, 'seed');
   modelBtn.textContent = S.model + ' ▾';
-  ref(root, 'knobs').append(
+  if (g.dev_mode) ref(root, 'knobs').append(                    // NFE and CFG are fixed outside dev mode (python app.py --dev-mode)
     createKnob({label: 'NFE', map: log(g.nfe_range[0], g.nfe_range[1]), value: S.gen.nfe, def: g.nfe, step: 1, size: 44,
                 format: (v) => String(Math.round(v)), onChange: (v) => { S.gen.nfe = Math.round(v); }}).el,
     createKnob({label: 'CFG', map: linear(g.cfg_range[0], g.cfg_range[1]), value: S.gen.cfg, def: g.cfg, step: g.cfg_step, size: 44,
