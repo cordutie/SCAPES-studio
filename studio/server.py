@@ -37,7 +37,7 @@ def add_html_route(app, path, file, replace=None):
 
 def parse_args(description, models=True):
     p = argparse.ArgumentParser(description=description)
-    p.add_argument("--dev-mode", action="store_true", help="show the developer controls: solver, step schedule, NFE, CFG, "
+    p.add_argument("--dev-mode", action="store_true", help="show the developer controls: solver, step schedule, "
                    "and the share of time of each phase of a generation step")
     p.add_argument("--host", default=config.HOST)
     p.add_argument("--port", type=int, default=config.PORT)

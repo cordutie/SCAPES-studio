@@ -20,13 +20,16 @@ own: on a shared one it stops suddenly, so run it locally).
 
 ## The model panel and dev mode
 
-The panel has one generation knob, **Past s**: how many seconds of the past the model attends (all of its 2 s of memory by default;
-0 is no past at all). Generation is fixed to what the experiments found best: Euler solver, "early" steps (small steps while the sound
-is still noise), 4 steps (NFE 4), guidance (CFG) 3.
+Three knobs shape the generation:
 
-`python app.py --dev-mode` (also `app_live.py` and `app_score.py`) is for development. It adds the NFE and CFG knobs, a menu for the
-solver (euler, midpoint, heun, rk4) and one for the steps (uniform, late, early, cosine), and the log line shows the share of the time
-of a generation step spent on each phase: encoding the past, its keys and values, the integration, the codec decoding, and the rest.
+- **Steps** (NFE): the steps of the flow that turns noise into sound. More is slower; the default is 4.
+- **Semantic attention** (CFG): how strongly the sound follows the dots you placed. 0 ignores them; the default is 3.
+- **Past attention**: how many seconds of its own past the model listens to (all of its 2 s of memory by default; 0 is none).
+
+The solver is Euler and the steps are the "early" ones (small steps while the sound is still noise): the best found in the experiments.
+`python app.py --dev-mode` (also `app_live.py` and `app_score.py`) adds a menu for the solver (euler, midpoint, heun, rk4) and one for
+the steps (uniform, late, early, cosine), and the log line shows the share of the time of a generation step spent on each phase:
+encoding the past, its keys and values, the integration, the codec decoding, and the rest.
 
 ## Run it
 

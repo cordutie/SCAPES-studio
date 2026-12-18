@@ -1,4 +1,4 @@
-// The Model panel. Top half: the model menu with the Past knob (left; dev mode adds NFE, CFG, solver and steps) and the log (right, a black box). Bottom half: the
+// The Model panel. Top half: the model menu with the Steps, Semantic attention and Past attention knobs (left; dev mode adds the solver and step menus) and the log (right, a black box). Bottom half: the
 // level meter with the volume knob, and ▶ ■ ● (play, stop, record). The light at the top right is green when the generation is
 // faster than real time, orange near the limit, red when the sound ran dry. Stop ends the sound with the fade-out of the last unit.
 // The model menu lists the folders of models/ and switches the model on the server; the page then reloads.
@@ -72,15 +72,18 @@ export function mount(root, ctx) {
   logLine(`${info.codec_mode === 'atoms' ? 'atoms' : 'blocks'}: ${info.rate_hz.toFixed(2)} Hz conditioning · memory ${info.memory_s.toFixed(2)} s · ${info.sample_rate} Hz audio`);
   if (!player) { logLine('audio is not available in this browser', true); playBtn.disabled = stopBtn.disabled = recBtn.disabled = true; return; }
 
-  // --- the knobs. Past: seconds of past attended (applied when the knob is released). Dev mode (python app.py --dev-mode) adds NFE, CFG
-  // and the solver and step-schedule menus; outside it those are fixed (Euler, early steps, NFE 4, CFG 3) ---
+  // --- the knobs (applied when the knob is released). Steps: the steps of the flow (NFE). Semantic attention: how strongly the sound
+  // follows the dots you placed (CFG). Past attention: seconds of its own past the model listens to. Dev mode (python app.py --dev-mode)
+  // adds the solver and step-schedule menus ---
   const knobs = ref(root, 'knobs');
+  knobs.append(
+    createKnob({label: 'Steps', map: log(info.nfe_range[0], info.nfe_range[1]), value: info.nfe, def: info.nfe, step: 1, size: 64,
+                format: (v) => String(Math.round(v)), onCommit: (v) => { player.setParams({nfe: Math.round(v)}); logLine('steps (NFE) ' + Math.round(v)); }}).el,
+    createKnob({label: 'Semantic attention', map: linear(info.cfg_range[0], info.cfg_range[1]), value: info.cfg, def: info.cfg, step: info.cfg_step, size: 64,
+                format: (v) => v.toFixed(1), onCommit: (v) => { player.setParams({cfg: v}); logLine('semantic attention (CFG) ' + v.toFixed(1)); }}).el,
+    createKnob({label: 'Past attention', map: linear(0, info.past_max_s), value: info.past_max_s, def: info.past_max_s, step: 0.05, size: 64,
+                format: (v) => v.toFixed(2) + ' s', onCommit: (v) => { player.setParams({past_s: v >= info.past_max_s - 1e-6 ? -1 : v}); logLine('past attention ' + v.toFixed(2) + ' s'); }}).el);
   if (info.dev_mode) {
-    knobs.append(
-      createKnob({label: 'NFE', map: log(info.nfe_range[0], info.nfe_range[1]), value: info.nfe, def: info.nfe, step: 1, size: 64,
-                  format: (v) => String(Math.round(v)), onCommit: (v) => { player.setParams({nfe: Math.round(v)}); logLine('NFE ' + Math.round(v)); }}).el,
-      createKnob({label: 'CFG', map: linear(info.cfg_range[0], info.cfg_range[1]), value: info.cfg, def: info.cfg, step: info.cfg_step, size: 64,
-                  format: (v) => v.toFixed(1), onCommit: (v) => { player.setParams({cfg: v}); logLine('CFG ' + v.toFixed(1)); }}).el);
     const dev = document.createElement('div');
     dev.className = 'm-temp';
     dev.title = 'developer options';
@@ -94,10 +97,8 @@ export function mount(root, ctx) {
     };
     dev.append(pick('solver', info.options.solver, 'solver', info.solver), pick('steps', info.options.schedule, 'schedule', info.schedule));
     knobs.append(dev);
-    logLine('dev mode: solver, steps, NFE and CFG can be changed; the log shows where the time of a step goes');
+    logLine('dev mode: solver and steps can be changed; the log shows where the time of a step goes');
   }
-  knobs.append(createKnob({label: 'Past s', map: linear(0, info.past_max_s), value: info.past_max_s, def: info.past_max_s, step: 0.05, size: 64,
-                format: (v) => v.toFixed(2), onCommit: (v) => { player.setParams({past_s: v >= info.past_max_s - 1e-6 ? -1 : v}); logLine('past ' + v.toFixed(2) + ' s'); }}).el);
   ref(root, 'volume').append(
     createKnob({label: 'Volume', map: fader(6), value: 0, def: 0, size: 64, format: fmtDb, parse: parseDb,
                 onChange: (v) => player.setVolume(Math.pow(10, v / 20))}).el);
@@ -165,7 +166,7 @@ export function mount(root, ctx) {
     if ((m.underruns || 0) > lastUnder) warnOnce('under', `underruns: ${m.underruns} so far (the sound ran dry)`);
     lastUnder = m.underruns || 0;
     const near = m.state === 'running' && m.load > info.load_warn;
-    if (near && !nearLimit) warnOnce('near', `load ${Math.round(100 * m.load)} %: near the limit`);
+    if (near && !nearLimit) warnOnce('near', `load ${Math.round(100 * m.load)} %: near the limit, lower Steps`);
     nearLimit = near;
     buttons(); text(); updateLight(m);
   });

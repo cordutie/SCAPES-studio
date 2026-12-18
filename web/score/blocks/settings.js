@@ -16,10 +16,10 @@ export function mount(root, ctx) {
       <button data-ref="dice" title="a new seed">⚄</button><button class="go" data-ref="generate" disabled title="generate the piece from the first clip to the last one">Generate</button></div></div>`;
   const modelBtn = ref(root, 'modelbtn'), seed = ref(root, 'seed');
   modelBtn.textContent = S.model + ' ▾';
-  if (g.dev_mode) ref(root, 'knobs').append(                    // NFE and CFG are fixed outside dev mode (python app.py --dev-mode)
-    createKnob({label: 'NFE', map: log(g.nfe_range[0], g.nfe_range[1]), value: S.gen.nfe, def: g.nfe, step: 1, size: 44,
+  ref(root, 'knobs').append(
+    createKnob({label: 'Steps', map: log(g.nfe_range[0], g.nfe_range[1]), value: S.gen.nfe, def: g.nfe, step: 1, size: 44,
                 format: (v) => String(Math.round(v)), onChange: (v) => { S.gen.nfe = Math.round(v); }}).el,
-    createKnob({label: 'CFG', map: linear(g.cfg_range[0], g.cfg_range[1]), value: S.gen.cfg, def: g.cfg, step: g.cfg_step, size: 44,
+    createKnob({label: 'Semantic attention', map: linear(g.cfg_range[0], g.cfg_range[1]), value: S.gen.cfg, def: g.cfg, step: g.cfg_step, size: 44,
                 format: (v) => v.toFixed(1), onChange: (v) => { S.gen.cfg = v; }}).el);
   seed.addEventListener('change', () => { S.gen.seed = Math.max(0, Math.min(999999, Math.round(+seed.value || 0))); seed.value = S.gen.seed; });
   ref(root, 'dice').addEventListener('click', () => { S.gen.seed = Math.floor(Math.random() * 1000000); seed.value = S.gen.seed; });

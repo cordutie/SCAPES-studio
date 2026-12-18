@@ -32,7 +32,7 @@ def make_functions(library, takes, prefix, generator=None):
         return {"model": name, "models": library.available(), "K": model.atlas.K, "names": names,
                 "cloud": model.atlas.cloud.tolist(), "labels": model.atlas.cloud_labels.tolist(),
                 "generation": {"nfe": config.NFE_DEFAULT, "nfe_range": list(config.NFE_RANGE), "cfg": config.CFG_DEFAULT,
-                               "cfg_range": list(config.CFG_RANGE), "cfg_step": config.CFG_STEP, "dev_mode": config.DEV_MODE},
+                               "cfg_range": list(config.CFG_RANGE), "cfg_step": config.CFG_STEP},
                 "takes": takes.list(), "takes_url": f"{prefix}/takes/",
                 "sources": [{"cluster": int(reps.cluster[i]), "name": reps.name(i), "file": reps.files[reps.file[i]],
                              "start": float(reps.start[i]), "url": f"{prefix}/snippets/{name}/{i:03d}.mp3"} for i in range(len(reps))]}
@@ -72,8 +72,6 @@ def make_functions(library, takes, prefix, generator=None):
             score_path.read_clips(clips, vecs)                       # a bad score is refused here, before the job
             nfe = min(max(nfe, config.NFE_RANGE[0]), config.NFE_RANGE[1])
             cfg = min(max(cfg, config.CFG_RANGE[0]), config.CFG_RANGE[1])
-            if not config.DEV_MODE:                       # the values are fixed outside dev mode
-                nfe, cfg = config.NFE_DEFAULT, config.CFG_DEFAULT
         except (KeyError, ValueError, TypeError) as exc:
             return {"ok": False, "error": str(exc)}
 

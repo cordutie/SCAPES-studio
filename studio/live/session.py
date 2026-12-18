@@ -123,19 +123,18 @@ class Session:
     def stop(self):
         self.engine.stop()
 
-    # Apply from the next step. Outside dev mode only the past knob moves: the rest is fixed (studio/config.py)
+    # Apply from the next step. The solver, the steps and the guidance mode can only be changed in dev mode (the others always)
     def set_params(self, nfe=None, cfg=None, solver=None, schedule=None, cfg_mode=None, past_s=None):
         from SCAPES.auxiliar.ode_solvers import SOLVERS, SCHEDULES, CFG_MODES
         if past_s is not None:
             self.engine.past_s = float(past_s) if past_s >= 0 else None      # negative: all of the memory
-        if not config.DEV_MODE:
-            return
-        if solver in SOLVERS:
-            self.engine.solver = solver
-        if schedule in SCHEDULES:
-            self.engine.schedule = schedule
-        if cfg_mode in CFG_MODES:
-            self.engine.cfg_mode = cfg_mode
+        if config.DEV_MODE:
+            if solver in SOLVERS:
+                self.engine.solver = solver
+            if schedule in SCHEDULES:
+                self.engine.schedule = schedule
+            if cfg_mode in CFG_MODES:
+                self.engine.cfg_mode = cfg_mode
         if nfe is not None:
             self.engine.nfe = int(min(max(nfe, config.NFE_RANGE[0]), config.NFE_RANGE[1]))
         if cfg is not None:
