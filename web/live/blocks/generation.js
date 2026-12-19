@@ -1,4 +1,4 @@
-// The Model panel. Top half: the model menu with the Steps, Semantic attention and Past attention knobs (left; dev mode adds the solver and step menus) and the log (right, a black box). Bottom half: the
+// The Model panel. Top: the model menu and HQ / GPU (left; dev mode adds the solver and step menus under them) and the log (right, a black box). Then a row with the Steps, Semantic attention and Past attention knobs. Bottom half: the
 // level meter with the volume knob, and ▶ ■ ● (play, stop, record). The light at the top right is green when the generation is
 // faster than real time, orange near the limit, red when the sound ran dry. Stop ends the sound with the fade-out of the last unit.
 // The model menu lists the folders of models/ and switches the model on the server; the page then reloads.
@@ -20,9 +20,10 @@ export function mount(root, ctx) {
     <div class="m-top">
       <div class="m-left"><button class="model-btn" data-ref="modelbtn" title="choose another model"></button>
         <div class="switches"><button data-ref="hq">HQ</button><button data-ref="gpu">GPU</button></div>
-        <div class="m-knobs" data-ref="knobs"></div></div>
+        </div>
       <div class="m-log"><div class="live" data-ref="live"></div><div class="lines" data-ref="lines"></div></div>
     </div>
+    <div class="m-knobs" data-ref="knobs"></div>
     <div class="m-bottom">
       <div class="m-meter"><canvas class="meter" data-ref="meter" width="360" height="130"></canvas>
         <div class="transport"><button data-ref="play" title="play">▶</button><button data-ref="stop" title="stop">■</button><button data-ref="rec" title="record what you hear to a WAV file">●</button><button data-ref="midi" title="MIDI learn: move a controller, then press a knob or fader to bind it (with no controller moved, the press deletes its map)">⏣</button></div></div>
@@ -77,11 +78,11 @@ export function mount(root, ctx) {
   // adds the solver and step-schedule menus ---
   const knobs = ref(root, 'knobs');
   knobs.append(
-    createKnob({label: 'Steps', map: log(info.nfe_range[0], info.nfe_range[1]), value: info.nfe, def: info.nfe, step: 1, size: 64,
+    createKnob({label: 'Steps', map: log(info.nfe_range[0], info.nfe_range[1]), value: info.nfe, def: info.nfe, step: 1, size: 48,
                 format: (v) => String(Math.round(v)), onCommit: (v) => { player.setParams({nfe: Math.round(v)}); logLine('steps (NFE) ' + Math.round(v)); }}).el,
-    createKnob({label: 'Semantic attention', map: linear(info.cfg_range[0], info.cfg_range[1]), value: info.cfg, def: info.cfg, step: info.cfg_step, size: 64,
+    createKnob({label: 'Semantic attention', map: linear(info.cfg_range[0], info.cfg_range[1]), value: info.cfg, def: info.cfg, step: info.cfg_step, size: 48,
                 format: (v) => v.toFixed(1), onCommit: (v) => { player.setParams({cfg: v}); logLine('semantic attention (CFG) ' + v.toFixed(1)); }}).el,
-    createKnob({label: 'Past attention', map: linear(0, info.past_max_s), value: info.past_max_s, def: info.past_max_s, step: 0.05, size: 64,
+    createKnob({label: 'Past attention', map: linear(0, info.past_max_s), value: info.past_max_s, def: info.past_max_s, step: 0.05, size: 48,
                 format: (v) => v.toFixed(2) + ' s', onCommit: (v) => { player.setParams({past_s: v >= info.past_max_s - 1e-6 ? -1 : v}); logLine('past attention ' + v.toFixed(2) + ' s'); }}).el);
   if (info.dev_mode) {
     const dev = document.createElement('div');
@@ -95,9 +96,9 @@ export function mount(root, ctx) {
       sel.addEventListener('change', () => { player.setParams({[key]: sel.value}); logLine(label + ' ' + sel.value); });
       return sel;
     };
-    dev.append(pick('solver', info.options.solver, 'solver', info.solver), pick('steps', info.options.schedule, 'schedule', info.schedule));
-    knobs.append(dev);
-    logLine('dev mode: solver and steps can be changed; the log shows where the time of a step goes');
+    dev.append(pick('solver', info.options.solver, 'solver', info.solver), pick('schedule', info.options.schedule, 'schedule', info.schedule));
+    ref(root, 'modelbtn').parentElement.append(dev);          // under HQ / GPU, in the left column
+    logLine('dev mode: solver and schedule can be changed; the log shows where the time of a step goes');
   }
   ref(root, 'volume').append(
     createKnob({label: 'Volume', map: fader(6), value: 0, def: 0, size: 64, format: fmtDb, parse: parseDb,

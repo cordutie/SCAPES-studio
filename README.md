@@ -27,8 +27,8 @@ Three knobs shape the generation:
 - **Past attention**: how many seconds of its own past the model listens to (all of its 2 s of memory by default; 0 is none).
 
 The solver is Euler and the steps are the "early" ones (small steps while the sound is still noise): the best found in the experiments.
-`python app.py --dev-mode` (also `app_live.py` and `app_score.py`) adds a menu for the solver (euler, midpoint, heun, rk4) and one for
-the steps (uniform, late, early, cosine), and the log line shows the share of the time of a generation step spent on each phase:
+`python app.py --dev-mode` (also `app_live.py`) adds, to the Live page, a menu for the solver (euler, midpoint, heun, rk4) and one for
+the schedule (uniform, late, early, cosine), and the log line shows the share of the time of a generation step spent on each phase:
 encoding the past, its keys and values, the integration, the codec decoding, and the rest.
 
 ## Run it
