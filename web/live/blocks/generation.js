@@ -1,4 +1,4 @@
-// The Model panel. Top: the model menu and HQ / GPU (left; dev mode adds the solver and step menus under them) and the log (right, a black box). Then a row with the Steps, Semantic attention and Past attention knobs. Bottom half: the
+// The Model panel. Top: the model menu and HQ / GPU (left; dev mode adds the solver and step menus under them) and the log (right, a black box). Then a row with the Steps and Semantic attention knobs (dev mode adds Past attention). Bottom half: the
 // level meter with the volume knob, and ▶ ■ ● (play, stop, record). The light at the top right is green when the generation is
 // faster than real time, orange near the limit, red when the sound ran dry. Stop ends the sound with the fade-out of the last unit.
 // The model menu lists the folders of models/ and switches the model on the server; the page then reloads.
@@ -74,16 +74,14 @@ export function mount(root, ctx) {
   if (!player) { logLine('audio is not available in this browser', true); playBtn.disabled = stopBtn.disabled = recBtn.disabled = true; return; }
 
   // --- the knobs (applied when the knob is released). Steps: the steps of the flow (NFE). Semantic attention: how strongly the sound
-  // follows the dots you placed (CFG). Past attention: seconds of its own past the model listens to. Dev mode (python app.py --dev-mode)
-  // adds the solver and step-schedule menus ---
+  // follows the dots you placed (CFG). Dev mode (python app.py --dev-mode)
+  // adds the solver and step-schedule menus and the Past attention knob (seconds of its own past the model listens to) ---
   const knobs = ref(root, 'knobs');
   knobs.append(
     createKnob({label: 'Steps', map: log(info.nfe_range[0], info.nfe_range[1]), value: info.nfe, def: info.nfe, step: 1, size: 48,
                 format: (v) => String(Math.round(v)), onCommit: (v) => { player.setParams({nfe: Math.round(v)}); logLine('steps (NFE) ' + Math.round(v)); }}).el,
     createKnob({label: 'Semantic attention', map: linear(info.cfg_range[0], info.cfg_range[1]), value: info.cfg, def: info.cfg, step: info.cfg_step, size: 48,
-                format: (v) => v.toFixed(1), onCommit: (v) => { player.setParams({cfg: v}); logLine('semantic attention (CFG) ' + v.toFixed(1)); }}).el,
-    createKnob({label: 'Past attention', map: linear(0, info.past_max_s), value: info.past_max_s, def: info.past_max_s, step: 0.05, size: 48,
-                format: (v) => v.toFixed(2) + ' s', onCommit: (v) => { player.setParams({past_s: v >= info.past_max_s - 1e-6 ? -1 : v}); logLine('past attention ' + v.toFixed(2) + ' s'); }}).el);
+                format: (v) => v.toFixed(1), onCommit: (v) => { player.setParams({cfg: v}); logLine('semantic attention (CFG) ' + v.toFixed(1)); }}).el);
   if (info.dev_mode) {
     const dev = document.createElement('div');
     dev.className = 'm-temp';
@@ -97,6 +95,9 @@ export function mount(root, ctx) {
       return sel;
     };
     dev.append(pick('solver', info.options.solver, 'solver', info.solver), pick('schedule', info.options.schedule, 'schedule', info.schedule));
+    knobs.append(
+      createKnob({label: 'Past attention', map: linear(0, info.past_max_s), value: info.past_max_s, def: info.past_max_s, step: 0.05, size: 48,
+                format: (v) => v.toFixed(2) + ' s', onCommit: (v) => { player.setParams({past_s: v >= info.past_max_s - 1e-6 ? -1 : v}); logLine('past attention ' + v.toFixed(2) + ' s'); }}).el);
     ref(root, 'modelbtn').parentElement.append(dev);          // under HQ / GPU, in the left column
     logLine('dev mode: solver and schedule can be changed; the log shows where the time of a step goes');
   }
