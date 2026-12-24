@@ -8,7 +8,7 @@ except ImportError:
     spaces = None
 
 
-def on_gpu(fn):
+def on_gpu(fn, seconds=None):
     if spaces is None or not config.ON_HUGGING_FACE:
         return fn
-    return spaces.GPU(duration=config.GPU_SECONDS)(fn)
+    return spaces.GPU(duration=seconds or config.GPU_SECONDS)(fn)

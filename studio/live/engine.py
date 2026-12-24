@@ -78,6 +78,7 @@ class RealtimeEngine:
         self.produced_frames = 0
         self._stop = threading.Event()
         self._thread = None
+        self.remote = None                       # on ZeroGPU: a function -> (model path, surrogate on); the loop then runs in a GPU call
 
     # --- control -------------------------------------------------------------------------------------------------
 
@@ -115,6 +116,8 @@ class RealtimeEngine:
 
     # Runs the model on a made-up embedding for a few steps, so the first real step does not pay for the start-up
     def warmup(self, steps=3):
+        if self.remote:                          # the model is not here: it is loaded in the GPU call
+            return
         timeline, stream = [], self._new_stream(seed=0)
         emb = torch.nn.functional.normalize(torch.randn(1, 1024, device=self.inference.device), dim=1)
         for _ in range(steps):
@@ -161,6 +164,10 @@ class RealtimeEngine:
 
     def _run(self):
         try:
+            if self.remote:
+                from studio.live.remote import run_remote
+                run_remote(self, *self.remote())
+                return
             self.inference.model.eval()
             self.inference.local_encoder.eval()
             timeline = []

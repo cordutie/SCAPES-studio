@@ -16,7 +16,7 @@
       <div class="tag">real time · controllable · instrument · best run locally</div>
       <p>Play the model like an instrument, in real time. Drive the generation with different techniques of semantic manipulation.
          The sound is generated continuously, a fraction of a second at a time, and follows your hand. Larger models need a GPU.</p>
-      <p class="hf-note">On Hugging Face, Live mode runs on a shared GPU, so the sound may stop suddenly. Run it locally for the real experience.</p>
+      <p class="hf-note">On Hugging Face, Live mode starts on the CPU, which is too slow for real time. Press GPU in the Model panel to generate on a shared ZeroGPU: it runs in calls of about 2 minutes, the sound may stop suddenly, and the quota is shared. Run it locally for the real experience.</p>
     </a>
     <a class="card" id="score" href="/score/">
       <h2>Score mode</h2>

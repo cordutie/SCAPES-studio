@@ -32,8 +32,12 @@ class Session:
         model_dir = Path(model_dir)
         if not (model_dir / "atlas.npz").exists():
             raise FileNotFoundError(f"{model_dir / 'atlas.npz'} is missing: Live needs a model trained with GUI = True")
-        # on a Hugging Face Space (ZeroGPU) the GPU exists only inside a @spaces.GPU call, so the model stays on the CPU there
+        # on a Hugging Face Space (ZeroGPU) the GPU exists only inside a @spaces.GPU call: the model stays on the CPU here and the GPU
+        # switch makes Live generate inside such a call (studio/live/remote.py)
+        want_gpu = device == "cuda"
         device = device or ("cuda" if torch.cuda.is_available() and not config.ON_HUGGING_FACE else "cpu")
+        if config.ON_HUGGING_FACE:
+            device = "cpu"
         self.path, self.name = model_dir, name or model_dir.name
         self.inference = FlowInference(model_dir, device=device, checkpoint=checkpoint)
         self.atlas = AtlasModel(self.inference.atlas)
@@ -42,6 +46,8 @@ class Session:
         self.sink = None                      # the connected player (transport.py), or None
         self.run, self.played, self.underruns = 0, 0, 0
         self.engine = RealtimeEngine(self.inference, self.feed.latest, self._emit, lambda: self.played, self._ended)
+        if config.ON_HUGGING_FACE and want_gpu and devices.gpu_available():
+            self._remote(True)
         # the decoder is set before the warm-up, so the stock codec is not loaded when the surrogate is used
         self.decoder_note = ""                # why the decoder asked for is not the one in use
         self._decoder(surrogate)
@@ -72,7 +78,11 @@ class Session:
     # GPU on / off: the engine stops, every model moves, the engine warms up again. On a failure it goes back, and raises.
     def set_device(self, device):
         if device == "cuda" and not devices.gpu_available():
-            raise RuntimeError("no GPU is available here" + (" (on a Hugging Face Space the GPU is lent only for short calls: run the studio on your own computer for the GPU)" if config.ON_HUGGING_FACE else ""))
+            raise RuntimeError("no GPU is available on this computer")
+        if config.ON_HUGGING_FACE:                 # ZeroGPU: nothing moves, the generator runs in a GPU call (or here, on the CPU)
+            self.engine.stop(wait=True)
+            self._remote(device == "cuda")
+            return
         old = devices.kind(self.inference.device)
         if device == old:
             return
@@ -83,6 +93,9 @@ class Session:
             self._place(old)
             raise
         devices.release(device)
+
+    def _remote(self, on):
+        self.engine.remote = (lambda: (str(self.path), self.surrogate_on)) if on else None
 
     def _place(self, device):
         devices.move(self.inference, device)
@@ -160,7 +173,7 @@ class Session:
                 "nfe_range": list(config.NFE_RANGE), "cfg_range": list(config.CFG_RANGE), "cfg_step": config.CFG_STEP,
                 "load_warn": config.LOAD_WARN, "late_hold_s": config.LATE_HOLD_S,
                 "has_decoder": decoder_path(self.path) is not None, "surrogate": self.surrogate_on,
-                "gpu": devices.kind(self.inference.device) == "cuda", "decoder_note": self.decoder_note,
+                "gpu": bool(self.engine.remote) or devices.kind(self.inference.device) == "cuda", "decoder_note": self.decoder_note,
                 "past_max_s": float(self.inference.past_seconds_max()),
                 "dev_mode": config.DEV_MODE, "solver": self.engine.solver, "schedule": self.engine.schedule,
                 "options": {"solver": list(_solvers()), "schedule": list(_schedules())}}

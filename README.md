@@ -10,7 +10,7 @@ an atlas of its data. Two modes:
 
 `python app.py` opens the start page, where you choose one. `python app_live.py` and `python app_score.py` open a mode directly.
 Online: [huggingface.co/spaces/cordutie/SCAPES-demo](https://huggingface.co/spaces/cordutie/SCAPES-demo) (Live needs a GPU of its
-own: on a shared one it stops suddenly, so run it locally).
+own: on the shared ZeroGPU it runs in calls of about 2 minutes and then stops, so run it locally for the real thing).
 
 ## The switches of the model panel
 
@@ -73,6 +73,14 @@ with `GUI = True`) and, for HQ off, `<name>/decoder.pt` (the surrogate decoder).
 A model can also have `<name>/snippets/` (`000.mp3`, `001.mp3`, …: the audio of the representatives that its atlas lists, for Score mode; Live
 does not use them). The atlas can have up to 60 clusters; the cluster panel of Live scrolls.
 The Live page has a menu to switch models; the last one used starts next time.
+
+## Live on a Hugging Face Space (ZeroGPU)
+
+On a Space the GPU exists only inside a GPU call, which runs in a worker process. Live starts on the CPU (too slow for real time). The GPU
+switch of the Model panel then makes Live generate inside one long GPU call (`studio/live/remote.py`): the generation loop runs there and
+streams the audio back, and the page passes it what the loop needs (the embedding, the knobs, how much audio was played, stop) through a
+small file. A call lasts `LIVE_GPU_SECONDS` (120): then the sound ends and Play starts a new one. The quota of ZeroGPU is shared and per
+visitor. `tests/test_remote_live.py` tests the loop on a local GPU; I could not test the real ZeroGPU call outside the Space.
 
 ## Remote use and underruns
 

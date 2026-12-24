@@ -33,12 +33,15 @@ def test_defaults_are_the_best_found():
     assert (config.SOLVER_DEFAULT, config.SCHEDULE_DEFAULT, config.NFE_DEFAULT, config.CFG_DEFAULT) == ("euler", "early", 4, 3.0)
 
 
-def test_no_gpu_switch_on_a_hugging_face_space(monkeypatch):
-    # ZeroGPU: torch says a GPU exists, but starting CUDA outside a @spaces.GPU call crashes. The switch must refuse instead.
+def test_gpu_switch_on_a_hugging_face_space(monkeypatch):
+    # ZeroGPU: torch says a GPU exists, but it is only there inside a @spaces.GPU call. The switch is available when the spaces package is.
     import torch
-    from studio import config, devices
+    from studio import config, devices, gpu
     monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
     monkeypatch.setattr(config, "ON_HUGGING_FACE", False)
     assert devices.gpu_available() is True
     monkeypatch.setattr(config, "ON_HUGGING_FACE", True)
+    monkeypatch.setattr(gpu, "spaces", None)
     assert devices.gpu_available() is False
+    monkeypatch.setattr(gpu, "spaces", object())
+    assert devices.gpu_available() is True

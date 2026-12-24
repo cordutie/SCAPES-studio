@@ -17,6 +17,7 @@ PORT = int(os.environ.get("PORT", 7860))
 
 # on ZeroGPU, how long one call that uses the GPU may take (a Score render of a long piece is the longest)
 GPU_SECONDS = 600
+LIVE_GPU_SECONDS = 120          # Live on ZeroGPU: the length of one GPU call (a run of the generator ends when it is over)
 
 # the Hugging Face repository with the models (the same folders as models/); the app downloads from it on a Space, or with --fetch
 MODELS_REPO = "cordutie/SCAPES-models"
