@@ -28,7 +28,7 @@ Two knobs shape the generation:
 The memory of the model (how much of its own past it listens to) is fixed when it is trained.
 
 The solver is Euler and the steps are the "early" ones (small steps while the sound is still noise): the best found in the experiments.
-`python app.py --dev-mode` (also `app_live.py`) adds, to the Live page, a Past attention knob (seconds of the past the model listens to), a menu for the solver (euler, midpoint, heun, rk4) and one for
+`python app.py --dev-mode` (also `app_live.py`) adds, to the Live page, above the log and side by side, a menu for the solver (euler, midpoint, heun, rk4) and one for
 the schedule (uniform, late, early, cosine), and the log line shows the share of the time of a generation step spent on each phase:
 encoding the past, its keys and values, the integration, the codec decoding, and the rest.
 
