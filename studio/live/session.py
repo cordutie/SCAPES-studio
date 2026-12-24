@@ -72,7 +72,7 @@ class Session:
     # GPU on / off: the engine stops, every model moves, the engine warms up again. On a failure it goes back, and raises.
     def set_device(self, device):
         if device == "cuda" and not devices.gpu_available():
-            raise RuntimeError("no GPU is available on this computer")
+            raise RuntimeError("no GPU is available here" + (" (on a Hugging Face Space the GPU is lent only for short calls: run the studio on your own computer for the GPU)" if config.ON_HUGGING_FACE else ""))
         old = devices.kind(self.inference.device)
         if device == old:
             return

@@ -13,6 +13,8 @@ from pathlib import Path
 
 import torch
 
+from studio import devices
+
 
 NAME_PATTERN = re.compile(r"^(?P<dataset>.+?)_(?P<codec>music2latent|spectrostream)_(?P<size>[a-z]+)_(?P<rate>[0-9.]+)hz_(?P<memory>\d+)ms$")
 
@@ -69,7 +71,7 @@ class ModelManager:
     def set_device(self, device):
         if self.session is not None:
             self.session.set_device(device)
-        elif device == "cuda" and not torch.cuda.is_available():
+        elif device == "cuda" and not devices.gpu_available():
             raise RuntimeError("no GPU is available on this computer")
         self.device = device
 

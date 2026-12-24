@@ -6,8 +6,11 @@ import torch
 NAMES = {"cpu": "CPU", "cuda": "GPU"}
 
 
+# On a Hugging Face Space with ZeroGPU torch reports a GPU, but it exists only inside a @spaces.GPU call: starting CUDA anywhere else
+# raises "Low-level CUDA init reached". The studio runs on the CPU there, so the GPU switch must say no.
 def gpu_available():
-    return torch.cuda.is_available()
+    from studio import config
+    return torch.cuda.is_available() and not config.ON_HUGGING_FACE
 
 
 def kind(device):
