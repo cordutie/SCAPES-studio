@@ -6,7 +6,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parent.parent
-real = Path(sys.argv[1] if len(sys.argv) > 1 else sorted((root / "models").glob("*music2latent*tiny*"))[0]).resolve()
+real = Path(sys.argv[1] if len(sys.argv) > 1 else sorted((root / "models").glob("*music2latent*"))[0]).resolve()
 chrome = glob.glob(os.path.expanduser("~/.cache/ms-playwright/chromium-*/chrome-linux64/chrome"))[0]
 problems = []
 
@@ -29,10 +29,10 @@ def start(port, models_dir, env=None):
 
 
 tmp = Path(tempfile.mkdtemp())
-(tmp / "models" / "m1").mkdir(parents=True)
+(tmp / "models" / real.name).mkdir(parents=True)
 for f in [x for x in real.rglob("*") if x.is_file()]:
-    (tmp / "models" / "m1" / f.relative_to(real)).parent.mkdir(parents=True, exist_ok=True)
-    (tmp / "models" / "m1" / f.relative_to(real)).symlink_to(f)
+    (tmp / "models" / real.name / f.relative_to(real)).parent.mkdir(parents=True, exist_ok=True)
+    (tmp / "models" / real.name / f.relative_to(real)).symlink_to(f)
 (tmp / "empty").mkdir()
 servers = [start(7881, tmp / "models"), start(7882, tmp / "models", {"SPACE_ID": "x/y"}), start(7883, tmp / "empty")]
 try:
