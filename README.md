@@ -69,10 +69,23 @@ The project was written for Python 3.12; Python 3.14 also installed and ran on a
 
 A model is a folder of `models/` (gitignored), the same shape as a folder of the Hugging Face repository:
 `<name>/checkpoints/inference.gin`, `best_*.pt` (or `last_*.pt`), `latent_stats.pt`, and `<name>/atlas.npz` (the atlas that dataprep makes
-with `GUI = True`). Make them from a trained build folder with the GUI packer of SCAPES (`pack_for_gui(build_path, zip=False)` in the simplified tutorial, or `SCAPES.packer.gui_packer`), or one model with `python tools/add_model.py <build>/models/<size>_<ms>ms`.
+with `GUI = True`) and, for HQ off, `<name>/decoder.pt` (the surrogate decoder). Make them from a trained build folder with the GUI packer of SCAPES (`pack_for_gui(build_path, zip=False)` in the simplified tutorial, or `SCAPES.packer.gui_packer`), or one model with `python tools/add_model.py <build>/models/<size>_<ms>ms`.
 A model can also have `<name>/snippets/` (`000.mp3`, `001.mp3`, …: the audio of the representatives that its atlas lists, for Score mode; Live
 does not use them). The atlas can have up to 60 clusters; the cluster panel of Live scrolls.
 The Live page has a menu to switch models; the last one used starts next time.
+
+## Remote use and underruns
+
+An underrun is counted in the browser: its audio buffer ran empty. The model runs on the server and sends audio over a websocket, so a slow or
+jittery network (for example an SSH tunnel across continents) gives underruns even when the load shown is low. The buffer grows by 0.1 s after
+each one, up to 2 s (`LEAD_*` in `studio/config.py`); if they continue with the buffer at its maximum, run the browser near the server.
+
+## Status
+
+Live is complete and was tested by hand and with the browser checks. Score has its page (sources, playground, timeline, model panel, log, takes);
+generating the piece is the part not done. The models are the six small 10 Hz, 0.5 s models of
+[cordutie/SCAPES-models](https://huggingface.co/cordutie/SCAPES-models), all with the surrogate decoder (HQ off). The studio needs SCAPES 0.6.0.
+A masked-past experiment (SCAPES 0.5.0, 2 s of memory, a Past attention knob) was tried and removed: it sounded worse on long patterns.
 
 ## Layout
 
@@ -88,7 +101,7 @@ The Live page has a menu to switch models; the last one used starts next time.
 | `web/live/` | the Live page: one file per panel in `blocks/`, the audio player in `audio/`, the grid in `layout.html` |
 | `web/score/` | the Score page: the grid in `layout.html`, one file per block in `blocks/` (sources, takes, playground, timeline, settings, log) |
 | `web/selector/` | the start page |
-| `tests/` | `test_live_api.py` (pytest, no GPU), and browser checks: `studio_check.py` (start page, modes, warning), `score_check.py`, `midi_check.py`, `ui_check.py`, `browser_check.py`, `model_menu_check.py`, `engine_check.py` |
+| `tests/` | `test_live_api.py` and `test_dev_mode.py` (pytest, no GPU), and browser checks: `model_panel_check.py` (the Model panel and the dev menus), `studio_check.py` (start page, modes, warning), `score_check.py`, `midi_check.py`, `ui_check.py`, `browser_check.py`, `model_menu_check.py`, `engine_check.py` |
 
 Where to change things: numbers in `studio/config.py`; the look in `web/shared/theme.css` and `theme.js`; the panel texts in
 `web/shared/info.js`; the grid of Live in `web/live/layout.html` and `BLOCKS` in `web/live/main.js`; an effect in
@@ -100,7 +113,7 @@ Where to change things: numbers in `studio/config.py`; the look in `web/shared/t
 pip install -r requirements-dev.txt && playwright install chromium
 python -m pytest tests -q                  # the server functions
 python tests/studio_check.py               # the combined app in a browser (starts its own servers)
-python app_live.py --port 7871 & python tests/ui_check.py && python tests/browser_check.py 7871
+python app_live.py --dev-mode --port 7871 &\npython tests/model_panel_check.py 7871 && python tests/browser_check.py 7871   # ui_check.py is older and may need updating
 ```
 
 ## Licence

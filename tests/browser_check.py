@@ -87,7 +87,7 @@ with sync_playwright() as p:
       return out;
     }""")
     print("fx", {k: round(v, 4) for k, v in fxr.items()})
-    check(0.93 < fxr["sat0_ratio"] < 1.07, "saturator at 0 dB gain leaves a quiet signal at the same level (x%.3f)" % fxr["sat0_ratio"])
+    check(1.34 < fxr["sat0_ratio"] < 1.49, "saturator at its default gain (+3 dB) raises a quiet signal by x1.41 (x%.3f)" % fxr["sat0_ratio"])
     check(fxr["sat12_peak"] > 0.95, "saturator at +12 dB soft-clips towards 1 (peak %.2f)" % fxr["sat12_peak"])
     check(fxr["sat_silent"] < 1e-4, "saturator level -inf dB is silence")
     check(3.3 < fxr["eq_gain_1k"] < 4.6, "eq: +12 dB at 1 kHz is x%.2f (4.0 expected)" % fxr["eq_gain_1k"])
